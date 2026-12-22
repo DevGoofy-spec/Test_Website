@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="nb">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -287,6 +287,25 @@
     .grd-sides button:focus-visible { box-shadow: 0 0 0 2px var(--blue-hi); }
     .grd-sides button[aria-pressed="true"] { background: var(--blue); color: var(--ink); }
     @media (prefers-reduced-motion: reduce) { .gr-open, .gr-dot, .grd-backdrop, .grd-close, .grd-info, .grd-sides button, .gr-btn { transition: none; } }
+
+    /* ── Phones & touch: keep it light (no big blurs, no blend overlays, no fixed backgrounds) ── */
+    html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; overflow-x: clip; }
+    .hero, .fx, .acc, .tst, .foot { overflow-x: clip; }   /* wide glow beams must never widen the phone's layout viewport */
+    @media (max-width: 767px), (pointer: coarse) {
+      .grain { display: none; }
+      .beam { filter: blur(36px); }
+      .site-header.glow-card { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: rgba(17,24,39,.94); background-attachment: scroll; background-image: none; }
+      .site-header [data-glow], .site-header [data-glow]::before, .site-header [data-glow]::after { display: none; }
+      .site-header.glow-card::before, .site-header.glow-card::after { display: none; }
+      .grd-backdrop { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(10,14,21,.96); }
+      .grd-shadow { filter: blur(10px); }
+      .gr-rail-shadow { filter: none; }
+      .gr-rail-powder { display: none; }
+    }
+    /* portrait phones: a taller arcade-room card so the one-box carousel has room to breathe */
+    @media (max-width: 639px) and (orientation: portrait) {
+      [data-cs-card] { height: min(36rem, 78svh); }
+    }
   </style>
 </head>
 <body>
@@ -303,27 +322,27 @@
   <header class="site-header glow-card" data-glow data-glow-card>
     <div data-glow aria-hidden="true"></div>
     <div class="sh-row">
-      <a href="#" class="sh-logo" aria-label="Tab Arcade – forside"></a>
-      <nav class="sh-links" aria-label="Hovedmeny">
-        <a href="#" class="sh-link" aria-current="page">Spill</a>
-        <a href="#" class="sh-link">Samlinger</a>
+      <a href="#" class="sh-logo" aria-label="Tab Arcade home"></a>
+      <nav class="sh-links" aria-label="Primary">
+        <a href="#" class="sh-link" aria-current="page">Games</a>
+        <a href="#" class="sh-link">Collections</a>
       </nav>
       <div class="sh-actions">
-        <button type="button" class="sh-icon" aria-label="Søk etter spill">
+        <button type="button" class="sh-icon" aria-label="Search games">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
         </button>
         <a href="#" class="sh-cta">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r=".9" fill="currentColor"/><circle cx="15.5" cy="8.5" r=".9" fill="currentColor"/><circle cx="12" cy="12" r=".9" fill="currentColor"/><circle cx="8.5" cy="15.5" r=".9" fill="currentColor"/><circle cx="15.5" cy="15.5" r=".9" fill="currentColor"/></svg>
-          <span>Tilfeldig spill</span>
+          <span>Random game</span>
         </a>
-        <button type="button" class="sh-icon sh-menu" aria-label="Åpne meny" aria-expanded="false" aria-controls="sh-panel" data-sh-menu>
+        <button type="button" class="sh-icon sh-menu" aria-label="Open menu" aria-expanded="false" aria-controls="sh-panel" data-sh-menu>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
         </button>
       </div>
     </div>
-    <nav class="sh-panel" id="sh-panel" aria-label="Hovedmeny" hidden>
-      <a href="#" class="sh-link" aria-current="page">Spill</a>
-      <a href="#" class="sh-link">Samlinger</a>
+    <nav class="sh-panel" id="sh-panel" aria-label="Primary" hidden>
+      <a href="#" class="sh-link" aria-current="page">Games</a>
+      <a href="#" class="sh-link">Collections</a>
     </nav>
   </header>
 
@@ -343,8 +362,8 @@
         <!-- Header (translateY: 0 → -100px) -->
         <div class="cs-header max-w-5xl mx-auto text-center" data-cs-header>
           <h1 class="text-4xl font-semibold tracking-[-0.03em] text-[#94A3B8]">
-            Nettleserspill <br />
-            <span class="headline-grad inline-block text-4xl md:text-[6rem] font-bold mt-1 leading-none tracking-[-0.04em]">i én fane</span>
+            Browser games <br />
+            <span class="headline-grad inline-block text-4xl md:text-[6rem] font-bold mt-1 leading-none tracking-[-0.04em]">in one tab</span>
           </h1>
         </div>
         <!-- Card (rotateX: 20deg → 0, scale: 1.05 → 1 / mobile 0.7 → 0.9) -->
@@ -353,7 +372,9 @@
           <div class="h-full w-full overflow-hidden rounded-2xl bg-[#0A0E15] md:rounded-2xl md:p-4">
             <div class="relative h-full w-full overflow-hidden rounded-2xl">
               <!-- arcade room backdrop -->
-              <img src="https://images.unsplash.com/photo-1511512578047-dfb367046420?w=2000&q=80&auto=format&fit=crop"
+              <img src="https://images.unsplash.com/photo-1511512578047-dfb367046420?w=1200&q=70&auto=format&fit=crop"
+                   srcset="https://images.unsplash.com/photo-1511512578047-dfb367046420?w=800&q=70&auto=format&fit=crop 800w, https://images.unsplash.com/photo-1511512578047-dfb367046420?w=1200&q=70&auto=format&fit=crop 1200w, https://images.unsplash.com/photo-1511512578047-dfb367046420?w=2000&q=80&auto=format&fit=crop 2000w"
+                   sizes="(max-width: 767px) 100vw, 1024px" decoding="async"
                    alt="" aria-hidden="true"
                    class="absolute inset-0 mx-auto h-full w-full rounded-2xl object-cover object-center" draggable="false" />
               <div class="absolute inset-0 bg-[#3B9EFF] mix-blend-multiply opacity-30" aria-hidden="true"></div>
@@ -556,7 +577,7 @@
           return s;
         },
         words() {
-          const L = ["F", "A", "N", "E", "S", "P", "I", "L", "L", "E", "K", "E", "O", "R", "D", "Å"], hot = [0, 1, 2, 3], size = 112, gap = 12, ox = 68, oy = 180;
+          const L = ["W", "O", "R", "D", "A", "S", "P", "R", "T", "I", "L", "E", "R", "U", "N", "S"], hot = [0, 1, 2, 3], size = 112, gap = 12, ox = 68, oy = 180;
           let s = "";
           L.forEach((ch, i) => {
             const x = ox + (i % 4) * (size + gap), y = oy + Math.floor(i / 4) * (size + gap), on = hot.includes(i);
@@ -626,29 +647,30 @@
           <rect x='40' y='166' width='540' height='330' rx='16' fill='none' stroke='#8CC8FF' stroke-opacity='.35' stroke-width='3'/>
           <text x='40' y='566' font-family='${BLACK}' font-weight='900' font-size='38' fill='#F1F5F9'>${esc(game.name)}</text>
           ${lines}
-          <text x='40' y='752' font-family='${MONO}' font-weight='700' font-size='20' letter-spacing='3' fill='#8CC8FF'>KONTROLLER</text>
+          <text x='40' y='752' font-family='${MONO}' font-weight='700' font-size='20' letter-spacing='3' fill='#8CC8FF'>CONTROLS</text>
           ${keys}
           <rect x='40' y='876' width='200' height='84' rx='8' fill='#F1F5F9'/>${bars}
-          <text x='264' y='912' font-family='${MONO}' font-weight='700' font-size='20' fill='#94A3B8'>SPILL GRATIS I</text>
-          <text x='264' y='940' font-family='${MONO}' font-weight='700' font-size='20' fill='#94A3B8'>NETTLESEREN</text>`));
+          <text x='264' y='912' font-family='${MONO}' font-weight='700' font-size='20' fill='#94A3B8'>PLAY FREE IN</text>
+          <text x='264' y='940' font-family='${MONO}' font-weight='700' font-size='20' fill='#94A3B8'>YOUR BROWSER</text>`));
       }
 
       const GAMES = [
-        { id: "block-drop", name: "Blokkfall", series: "Puslespill", width: "1 spiller", tag: "3 min", bg: "#0f1d33", art: "blocks", keys: ["←", "→", "↓", "MELLOMROM"],
-          description: "Stable fallende blokker til hele rader og fjern dem før brønnen blir full.", details: ["Tastatur", "Berøring", "Endeløs modus", "Toppliste"] },
-        { id: "star-dodger", name: "Stjerneflukt", series: "Arkade", width: "1 spiller", tag: "2 min", bg: "#0A0E15", art: "space", keys: ["←", "→", "MELLOMROM"],
-          description: "Styr et lite romskip gjennom et asteroidebelte som går fortere hvert tiende sekund.", details: ["Tastatur", "Mus", "Berøring", "Korte runder"] },
-        { id: "word-sprint", name: "Ordsprint", series: "Ord", width: "1 spiller", tag: "4 min", bg: "#F1F5F9", art: "words", keys: ["A–Å", "ENTER"],
-          description: "Finn så mange ord du kan i et rutenett av bokstaver før tiden renner ut.", details: ["Tastatur", "Berøring", "Daglig rutenett", "Runder på 60 sekunder"] },
-        { id: "rocket-hop", name: "Raketthopp", series: "Plattform", width: "1 spiller", tag: "5 min", bg: "#3B9EFF", art: "hop", keys: ["←", "→"],
-          description: "Hopp med en liten rakett fra plattform til plattform og se hvor høyt du kommer.", details: ["Tastatur", "Berøring", "Endeløs klatring", "Toppliste"] },
-        { id: "snake-loop", name: "Slangeløkka", series: "Retro", width: "1 spiller", tag: "3 min", bg: "#111827", art: "snake", keys: ["↑", "↓", "←", "→"],
-          description: "Styr en voksende slange rundt brettet, spis prikkene og ikke bit deg selv i halen.", details: ["Tastatur", "Sveip", "Klassiske regler", "Fartsnivåer"] },
-        { id: "tile-twins", name: "Brikkepar", series: "Hukommelse", width: "1–2 spillere", tag: "4 min", bg: "#1B4F8F", art: "twins", keys: ["KLIKK", "TRYKK"],
-          description: "Snu to brikker om gangen og finn alle parene på færrest mulig trekk.", details: ["Mus", "Berøring", "Tospillermodus", "Tre brettstørrelser"] },
+        { id: "block-drop", name: "Block Drop", series: "Puzzle", width: "1 player", tag: "3 min", bg: "#0f1d33", art: "blocks", keys: ["←", "→", "↓", "SPACE"],
+          description: "Stack falling blocks into full rows and clear them before the well fills up.", details: ["Keyboard", "Touch", "Endless mode", "High scores"] },
+        { id: "star-dodger", name: "Star Dodger", series: "Arcade", width: "1 player", tag: "2 min", bg: "#0A0E15", art: "space", keys: ["←", "→", "SPACE"],
+          description: "Weave a tiny ship through an asteroid field that speeds up every ten seconds.", details: ["Keyboard", "Mouse", "Touch", "Short rounds"] },
+        { id: "word-sprint", name: "Word Sprint", series: "Word", width: "1 player", tag: "4 min", bg: "#F1F5F9", art: "words", keys: ["A–Z", "ENTER"],
+          description: "Find as many words as you can in a grid of letters before the clock runs out.", details: ["Keyboard", "Touch", "Daily grid", "60-second rounds"] },
+        { id: "rocket-hop", name: "Rocket Hop", series: "Platformer", width: "1 player", tag: "5 min", bg: "#3B9EFF", art: "hop", keys: ["←", "→"],
+          description: "Bounce a little rocket from platform to platform and see how high you can climb.", details: ["Keyboard", "Touch", "Endless climb", "High scores"] },
+        { id: "snake-loop", name: "Snake Loop", series: "Retro", width: "1 player", tag: "3 min", bg: "#111827", art: "snake", keys: ["↑", "↓", "←", "→"],
+          description: "Steer a growing snake around the board, eat the dots and never bite your own tail.", details: ["Keyboard", "Swipe", "Classic rules", "Speed levels"] },
+        { id: "tile-twins", name: "Tile Twins", series: "Memory", width: "1–2 players", tag: "4 min", bg: "#1B4F8F", art: "twins", keys: ["CLICK", "TAP"],
+          description: "Flip tiles two at a time and match every pair in as few moves as you can.", details: ["Mouse", "Touch", "Two-player mode", "Three board sizes"] },
       ].map((g) => ({ ...g, image: frontCover(g), backImage: backCover(g) }));
 
-      const PLAY_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.8v14.4a.8.8 0 0 0 1.2.7l11.3-7.2a.8.8 0 0 0 0-1.4L8.2 4.1a.8.8 0 0 0-1.2.7Z"/></svg>`;
+      const LITE = matchMedia("(max-width: 767px), (pointer: coarse)").matches;
+      const PLAY_ICON =`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.8v14.4a.8.8 0 0 0 1.2.7l11.3-7.2a.8.8 0 0 0 0-1.4L8.2 4.1a.8.8 0 0 0-1.2.7Z"/></svg>`;
 
       function createGameRail(root, opts) {
         const items = opts.items, count = items.length, labels = opts.labels, interval = opts.interval ?? 2600;
@@ -664,7 +686,7 @@
           <div class="gr-defs"></div>
           <div class="gr-ambient" aria-hidden="true"></div>
           <header class="gr-head"><p class="gr-eyebrow">${esc(opts.eyebrow)}</p><h2 class="gr-heading">${esc(opts.heading)}</h2></header>
-          <div class="gr-stage" role="group" aria-roledescription="spillvegg" aria-label="${esc(opts.heading)}"></div>
+          <div class="gr-stage" role="group" aria-roledescription="game rail" aria-label="${esc(opts.heading)}"></div>
           <div class="gr-dots" role="group" aria-label="${esc(opts.heading)}" hidden></div>
           <div class="gr-foot">
             <div id="${uid}-caption" class="gr-caption" aria-live="polite"><p class="gr-cap-name"></p><p class="gr-cap-meta"></p></div>
@@ -913,8 +935,8 @@
             html += `<button type="button" class="gr-slot" data-deck="${i}" aria-label="${esc(item.name)}" aria-describedby="${uid}-caption" style="top:${g.top}px;width:${w}px;height:${h}px;z-index:${10 + i}">
               <span class="gr-hang" style="transform-origin:calc(50% + ${hk.pivotX.toFixed(2)}px) ${hk.pivotY.toFixed(2)}px">
                 <span class="gr-swing" style="transform-origin:50% ${HOLE_Y * 100}%">
-                  <span class="gr-fill" aria-hidden="true" style="filter:blur(${Math.max(2, h * 0.008).toFixed(1)}px)"><span class="gr-near" data-mask></span></span>
-                  <span class="gr-fill" aria-hidden="true" style="filter:blur(${Math.max(6, h * 0.03).toFixed(1)}px)"><span class="gr-far" data-mask></span></span>
+                  <span class="gr-fill" aria-hidden="true" style="${LITE ? "" : `filter:blur(${Math.max(2, h * 0.008).toFixed(1)}px)`}"><span class="gr-near" data-mask></span></span>
+                  <span class="gr-fill" aria-hidden="true" style="${LITE ? "" : `filter:blur(${Math.max(6, h * 0.03).toFixed(1)}px)`}"><span class="gr-far" data-mask></span></span>
                   <span class="gr-turn" style="transform-origin:50% ${HOLE_Y * 100}%;transform:perspective(${PERSPECTIVE}px) rotateY(${restAngle(i)}deg)">
                     <img src="${item.image}" alt="" draggable="false" decoding="async">
                     <span class="gr-shade" data-mask aria-hidden="true"></span>
@@ -1078,8 +1100,8 @@
                 <span class="grd-shadow" aria-hidden="true"></span>
                 <div class="grd-spinzone">
                   <div class="grd-spin">
-                    <div class="grd-face" data-face="graphic"><img src="${item.image}" alt="${esc(item.name)} – forsiden av esken" draggable="false">${holeHtml(600)}</div>
-                    <div class="grd-face" data-face="grip" style="transform:rotateY(180deg)"><img src="${item.backImage}" alt="${esc(item.name)} – baksiden av esken: ${esc(item.description)}" draggable="false">${holeHtml(600)}</div>
+                    <div class="grd-face" data-face="graphic"><img src="${item.image}" alt="${esc(item.name)} box cover" draggable="false">${holeHtml(600)}</div>
+                    <div class="grd-face" data-face="grip" style="transform:rotateY(180deg)"><img src="${item.backImage}" alt="${esc(item.name)} box back: ${esc(item.description)}" draggable="false">${holeHtml(600)}</div>
                   </div>
                 </div>
               </div>
@@ -1093,7 +1115,7 @@
                   <button type="button" data-side="graphic" aria-pressed="true">${esc(labels.graphic)}</button>
                   <button type="button" data-side="grip" aria-pressed="false">${esc(labels.grip)}</button>
                 </div>
-                <div class="mt-1"><button type="button" class="gr-btn gr-btn-play">${PLAY_ICON}Spill nå</button></div>
+                <div class="mt-1"><button type="button" class="gr-btn gr-btn-play">${PLAY_ICON}Play now</button></div>
               </div>
             </div>`;
           document.body.appendChild(dialog);
@@ -1220,12 +1242,12 @@
       const mount = document.querySelector("[data-game-rail]");
       if (mount) createGameRail(mount, {
         items: GAMES,
-        eyebrow: "Spillveggen",
-        heading: "Ta et spill ned fra veggen.",
-        caption: "Stryk langs stangen for å snu spillene. Klikk på et for å ta det ned og se baksiden.",
+        eyebrow: "Game wall",
+        heading: "Take a game off the wall.",
+        caption: "Brush along the rail to turn a game around. Click one to take it down and flip it over.",
         autoplay: true,
         interval: 2600,
-        labels: { graphic: "Forside", grip: "Bakside", close: "Lukk", open: "Åpne" },
+        labels: { graphic: "Cover", grip: "Back", close: "Close", open: "Open" },
       });
     })();
   </script>
@@ -1235,17 +1257,24 @@
     (() => {
       const card = document.querySelector("[data-glow-card]");
       if (!card) return;
+      let gx = 0, gy = 0, graf = 0;
       document.addEventListener("pointermove", (e) => {
-        card.style.setProperty("--x", e.clientX.toFixed(2));
-        card.style.setProperty("--xp", (e.clientX / innerWidth).toFixed(2));
-        card.style.setProperty("--y", e.clientY.toFixed(2));
-        card.style.setProperty("--yp", (e.clientY / innerHeight).toFixed(2));
+        if (e.pointerType !== "mouse") return;            // spotlight is a mouse effect; skip touch
+        gx = e.clientX; gy = e.clientY;
+        if (graf) return;
+        graf = requestAnimationFrame(() => {
+          graf = 0;
+          card.style.setProperty("--x", gx.toFixed(2));
+          card.style.setProperty("--xp", (gx / innerWidth).toFixed(2));
+          card.style.setProperty("--y", gy.toFixed(2));
+          card.style.setProperty("--yp", (gy / innerHeight).toFixed(2));
+        });
       }, { passive: true });
 
       const btn = card.querySelector("[data-sh-menu]"), panel = card.querySelector("#sh-panel");
       const setOpen = (open) => {
         btn.setAttribute("aria-expanded", String(open));
-        btn.setAttribute("aria-label", open ? "Lukk meny" : "Åpne meny");
+        btn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
         if (open) { panel.hidden = false; requestAnimationFrame(() => panel.classList.add("open")); }
         else { panel.classList.remove("open"); panel.hidden = true; }
       };
@@ -1267,7 +1296,9 @@
       if (!canvas) return;
       const ctx = canvas.getContext("2d");
 
-      const CELL_SIZE = 55, INFLUENCE_RADIUS = 260, MAX_WARP = 24, DOT_SPACING = 28, LERP_SPEED = 0.08;
+      // Phones/touch: bigger cells, dpr 1, no per-node glow gradients, redraw only for tap ripples.
+      const LITE = matchMedia("(max-width: 767px), (pointer: coarse)").matches;
+      const CELL_SIZE = LITE ? 78 : 55, INFLUENCE_RADIUS = 260, MAX_WARP = 24, DOT_SPACING = LITE ? 36 : 28, LERP_SPEED = 0.08;
       const NODE_BASE_RADIUS = 1.8, NODE_ACTIVE_RADIUS = 3.2;
       const LINE_BASE = { r: 255, g: 255, b: 255, a: 0.13 };
       const NODE_BASE = { r: 255, g: 255, b: 255, a: 0.2 };
@@ -1364,7 +1395,7 @@
         for (let row = 0; row < rows; row++) {
           for (let col = 0; col < cols; col++) {
             const pt = pts[row][col], t = pt.p * pt.p * (3 - 2 * pt.p), r = lerpN(NODE_BASE_RADIUS, NODE_ACTIVE_RADIUS, t);
-            if (t > 0.3) {
+            if (t > 0.3 && !LITE) {
               const glowR = r + lerpN(0, 6, (t - 0.3) / 0.7);
               const grd = ctx.createRadialGradient(pt.x, pt.y, r * 0.5, pt.x, pt.y, glowR);
               grd.addColorStop(0, `rgba(${theme.glow},${(t * 0.3).toFixed(3)})`);
@@ -1397,7 +1428,7 @@
       const wake = () => { if (!raf) raf = requestAnimationFrame(frame); };
 
       function setSize() {
-        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const dpr = LITE ? 1 : Math.min(2, window.devicePixelRatio || 1);
         W = window.innerWidth; H = window.innerHeight;
         canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
         buildDots(dpr);
@@ -1405,7 +1436,8 @@
         wake();
       }
 
-      addEventListener("resize", setSize);
+      // Mobile browsers fire "resize" whenever the URL bar slides away while scrolling: only rebuild on a width change there.
+      addEventListener("resize", () => { if (LITE && innerWidth === W) return; setSize(); });
       addEventListener("pointermove", (e) => {
         if (e.pointerType !== "mouse") return;
         if (mouse.x === -9999) { mouse.x = e.clientX; mouse.y = e.clientY; }   // first sighting: no sweep in from off-screen
@@ -1415,8 +1447,7 @@
       addEventListener("pointerdown", (e) => {
         if (reduced.matches || !e.isPrimary) return;
         ripples.push({ x: e.clientX, y: e.clientY, radius: 0, opacity: 1, born: performance.now() });
-        if (e.pointerType !== "mouse") { target.x = mouse.x = e.clientX; target.y = mouse.y = e.clientY; }
-        wake();
+        wake();                                            // touch: ripple only, no lingering warp at the tap point
       }, { passive: true });
       document.documentElement.addEventListener("mouseleave", () => { target.x = mouse.x = -9999; target.y = mouse.y = -9999; wake(); });
       setSize();
