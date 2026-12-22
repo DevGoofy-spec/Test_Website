@@ -1,0 +1,1426 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tab Arcade</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A0E15'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='Arial Black,Arial,sans-serif' font-weight='900' font-style='italic' font-size='30' fill='%23F1F5F9'%3ETA%3C/text%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      /* Tab Arcade brand palette */
+      --blue: #3B9EFF;
+      --ink: #0A0E15;
+      --graphite: #111827;
+      --slate: #1C2535;
+      --steel: #334155;
+      --mist: #94A3B8;
+      --paper: #F1F5F9;
+      --blue-hi: #8CC8FF;
+      --blue-deep: #1B4F8F;
+    }
+    html { background: var(--ink); }
+    body { background: transparent; overflow-x: hidden; font-family: "Space Grotesk", "Helvetica Neue", Arial, sans-serif; color: var(--paper); -webkit-font-smoothing: antialiased; }
+
+    /* Sections keep the background's original rhythm so the page still scrolls through every glow */
+    .hero { position: relative; isolation: isolate; }
+    .fx { position: relative; isolation: isolate; height: 938px; }
+    .acc { position: relative; isolation: isolate; height: 1130px; margin-top: 20px; overflow: hidden; }
+    .tst { position: relative; isolation: isolate; height: 710px; }
+    .foot { height: 570px; }
+
+    /* Kinetic grid (vanilla port of kinetic-grid.tsx): fixed canvas behind every section */
+    .kg { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; display: block; }
+
+    /* ───────── Site header: GlowCard (vanilla port of spotlight-card.tsx) ───────── */
+    .glow-card {
+      --base: 205; --spread: 30;                     /* Arcade Blue → cyan, never leaves the brand hue */
+      --radius: 16; --border: 1.5; --size: 220; --outer: 1;
+      --x: -1000; --y: -1000;                        /* spotlight parked off-screen until the pointer moves */
+      --backdrop: hsl(216 36% 7% / .62);
+      --backup-border: hsl(215 25% 62% / .16);
+      --border-size: calc(var(--border, 2) * 1px);
+      --spotlight-size: calc(var(--size, 150) * 1px);
+      --hue: calc(var(--base) + (var(--xp, 0) * var(--spread, 0)));
+      position: relative;
+      background-image: radial-gradient(var(--spotlight-size) var(--spotlight-size) at calc(var(--x, 0) * 1px) calc(var(--y, 0) * 1px),
+        hsl(var(--hue, 210) calc(var(--saturation, 100) * 1%) calc(var(--lightness, 70) * 1%) / var(--bg-spot-opacity, .1)), transparent);
+      background-color: var(--backdrop, transparent);
+      background-size: calc(100% + (2 * var(--border-size))) calc(100% + (2 * var(--border-size)));
+      background-position: 50% 50%;
+      background-attachment: fixed;
+      border: var(--border-size) solid var(--backup-border);
+      border-radius: calc(var(--radius) * 1px);
+      -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%);
+      box-shadow: inset 0 1px 0 rgba(241,245,249,.05), 0 1px 2px rgba(10,14,21,.5), 0 12px 32px -8px rgba(10,14,21,.7), 0 24px 60px -20px rgba(27,79,143,.35);
+    }
+    [data-glow]::before, [data-glow]::after {
+      pointer-events: none; content: ""; position: absolute; inset: calc(var(--border-size) * -1);
+      border: var(--border-size) solid transparent; border-radius: calc(var(--radius) * 1px);
+      background-attachment: fixed; background-size: calc(100% + (2 * var(--border-size))) calc(100% + (2 * var(--border-size)));
+      background-repeat: no-repeat; background-position: 50% 50%;
+      -webkit-mask: linear-gradient(transparent, transparent), linear-gradient(white, white); -webkit-mask-clip: padding-box, border-box; -webkit-mask-composite: source-in;
+      mask: linear-gradient(transparent, transparent), linear-gradient(white, white); mask-clip: padding-box, border-box; mask-composite: intersect;
+    }
+    [data-glow]::before {
+      background-image: radial-gradient(calc(var(--spotlight-size) * .75) calc(var(--spotlight-size) * .75) at calc(var(--x, 0) * 1px) calc(var(--y, 0) * 1px),
+        hsl(var(--hue, 210) calc(var(--saturation, 100) * 1%) calc(var(--lightness, 50) * 1%) / var(--border-spot-opacity, 1)), transparent 100%);
+      filter: brightness(2);
+    }
+    [data-glow]::after {
+      background-image: radial-gradient(calc(var(--spotlight-size) * .5) calc(var(--spotlight-size) * .5) at calc(var(--x, 0) * 1px) calc(var(--y, 0) * 1px),
+        hsl(0 100% 100% / var(--border-light-opacity, 1)), transparent 100%);
+    }
+    [data-glow] [data-glow] { position: absolute; inset: 0; will-change: filter; opacity: var(--outer, 1); border-radius: calc(var(--radius) * 1px);
+      filter: blur(calc(var(--border-size) * 10)); background: none; pointer-events: none; border: none; }
+    [data-glow] > [data-glow]::before { inset: -10px; border-width: 10px; }
+
+    /* sits at the very top of the page, above the hero headline, and scrolls away with it */
+    .site-header { position: absolute; z-index: 50; top: 12px; left: 12px; right: 12px; max-width: 1120px; margin: 0 auto; }
+    @media (min-width: 768px) { .site-header { top: 18px; left: 24px; right: 24px; } }
+    .sh-row { position: relative; z-index: 1; display: flex; align-items: center; gap: 16px; height: 58px; padding: 0 10px 0 8px; }
+    .sh-logo { flex: none; display: block; width: 110px; height: 50px; border-radius: 10px; outline: none;
+      background: url("brand_assets/Tab%20Arcade%20Logo.png") -9.6px -40px / 128px 128px no-repeat; filter: url(#ta-key);
+      transition: transform .45s cubic-bezier(.34,1.56,.64,1), opacity .2s var(--ease); }
+    .sh-logo:hover { transform: scale(1.04); }
+    .sh-logo:active { transform: scale(.96); opacity: .8; }
+    .sh-logo:focus-visible { box-shadow: 0 0 0 2px var(--blue-hi); }
+    .sh-links { display: none; flex: 1; justify-content: center; gap: 4px; }
+    @media (min-width: 900px) { .sh-links { display: flex; } }
+    .sh-link { position: relative; padding: 8px 14px; border-radius: 9px; font-size: 14px; font-weight: 500; color: var(--mist); outline: none; transition: opacity .2s var(--ease); }
+    .sh-link::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: 3px; height: 1.5px; border-radius: 2px; background: var(--blue);
+      transform: scaleX(0); transform-origin: left; transition: transform .35s var(--ease); }
+    .sh-link:hover { color: var(--paper); }
+    .sh-link:hover::after, .sh-link[aria-current="page"]::after { transform: scaleX(1); }
+    .sh-link[aria-current="page"] { color: var(--paper); }
+    .sh-link:active { opacity: .6; }
+    .sh-link:focus-visible { box-shadow: 0 0 0 2px var(--blue-hi); }
+    .sh-actions { display: flex; align-items: center; gap: 6px; margin-left: auto; }
+    @media (min-width: 900px) { .sh-actions { margin-left: 0; } }
+    .sh-icon { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; border: 1px solid transparent; background: none; color: var(--mist); cursor: pointer; outline: none;
+      transition: transform .45s cubic-bezier(.34,1.56,.64,1), opacity .2s var(--ease); }
+    .sh-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+    .sh-icon:hover { color: var(--paper); border-color: rgba(241,245,249,.08); background: rgba(241,245,249,.04); transform: translateY(-1px); }
+    .sh-icon:active { transform: scale(.92); opacity: .7; }
+    .sh-icon:focus-visible { box-shadow: 0 0 0 2px var(--blue-hi); }
+    .sh-menu { display: inline-grid; }
+    @media (min-width: 900px) { .sh-menu { display: none; } }
+    .sh-cta { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 16px 0 13px; border-radius: 10px; background: var(--blue); color: var(--ink);
+      font-size: 14px; font-weight: 600; outline: none; white-space: nowrap;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 6px 18px -4px rgba(59,158,255,.55);
+      transition: transform .45s cubic-bezier(.34,1.56,.64,1), opacity .2s var(--ease); }
+    .sh-cta svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+    .sh-cta:hover { transform: translateY(-1px) scale(1.03); }
+    .sh-cta:active { transform: scale(.96); opacity: .85; }
+    .sh-cta:focus-visible { outline: 2px solid var(--blue-hi); outline-offset: 3px; }
+    @media (max-width: 479px) { .sh-cta span { display: none; } .sh-cta { padding: 0 10px; } }
+    .sh-panel { position: relative; z-index: 1; display: grid; gap: 2px; padding: 4px 8px 10px; border-top: 1px solid rgba(241,245,249,.06);
+      opacity: 0; transform: translateY(-6px); transition: opacity .25s var(--ease), transform .35s var(--ease); }
+    .sh-panel[hidden] { display: none; }
+    .sh-panel.open { opacity: 1; transform: none; }
+    .sh-panel .sh-link { padding: 12px 10px; font-size: 15px; }
+    .sh-panel .sh-link::after { left: 10px; right: auto; width: 18px; bottom: 6px; }
+    @media (min-width: 900px) { .sh-panel { display: none; } }
+    @media (prefers-reduced-motion: reduce) { .sh-logo, .sh-link, .sh-link::after, .sh-icon, .sh-cta, .sh-panel { transition: none; } }
+
+    /* grain */
+    .grain { position: fixed; inset: 0; pointer-events: none; z-index: 60; opacity: .06; mix-blend-mode: overlay;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+
+    /* hero glows */
+    .hero-bg { position: absolute; inset: -80px 0 -700px 0; z-index: -1; pointer-events: none; overflow: hidden; }
+    .beam { position: absolute; border-radius: 50%; filter: blur(70px); }
+    .beam-1 { left: -110px; top: -230px; width: 360px; height: 1050px; transform: rotate(-34deg);
+      background: linear-gradient(180deg, rgba(140,200,255,.95) 14%, rgba(59,158,255,.85) 34%, rgba(27,79,143,.8) 58%, rgba(27,79,143,0) 95%); }
+    .beam-2 { left: 120px; top: 120px; width: 520px; height: 620px; background: radial-gradient(closest-side, rgba(27,79,143,.7), rgba(27,79,143,0)); }
+    .beam-3 { left: 690px; top: 440px; width: 520px; height: 330px; background: radial-gradient(closest-side, rgba(59,158,255,.4), rgba(59,158,255,0)); }
+    .beam-4 { right: -220px; top: 520px; width: 760px; height: 560px; background: radial-gradient(closest-side, rgba(51,65,85,.7), rgba(28,37,53,0)); }
+    .beam-5 { left: 50%; top: 560px; width: 1300px; height: 520px; transform: translateX(-50%); background: radial-gradient(closest-side, rgba(27,79,143,.4), rgba(17,24,39,0)); }
+    .dots { position: absolute; left: 50%; top: 470px; width: 760px; height: 300px; transform: translateX(-50%);
+      background-image: radial-gradient(rgba(140,200,255,.22) .8px, transparent 1.2px); background-size: 6px 6px;
+      -webkit-mask-image: radial-gradient(closest-side, #000 20%, transparent); mask-image: radial-gradient(closest-side, #000 20%, transparent); }
+
+    .fx-dots { position: absolute; left: 0; right: 0; top: 210px; height: 760px; z-index: -1;
+      background-image: radial-gradient(rgba(140,200,255,.2) .8px, transparent 1.2px); background-size: 7px 7px;
+      -webkit-mask-image: radial-gradient(ellipse 50% 45% at 50% 50%, #000 0%, rgba(0,0,0,.4) 55%, transparent 100%); mask-image: radial-gradient(ellipse 50% 45% at 50% 50%, #000 0%, rgba(0,0,0,.4) 55%, transparent 100%); }
+    .fx-glow { position: absolute; left: 50%; top: 420px; width: 900px; height: 520px; transform: translateX(-50%); z-index: -1;
+      background: radial-gradient(closest-side, rgba(27,79,143,.4), transparent); }
+
+    .acc-bg { position: absolute; inset: 0 0 auto 0; height: 900px; z-index: -2;
+      background:
+        radial-gradient(ellipse 30% 55% at 30% 18%, rgba(27,79,143,.95), transparent 70%),
+        radial-gradient(ellipse 30% 60% at 50% 18%, rgba(59,158,255,.55), transparent 70%),
+        radial-gradient(ellipse 22% 30% at 52% 30%, rgba(140,200,255,.25), transparent 70%),
+        radial-gradient(ellipse 32% 60% at 72% 15%, rgba(51,65,85,.9), transparent 70%),
+        radial-gradient(ellipse 60% 40% at 50% 60%, rgba(17,24,39,.5), transparent 80%);
+      /* glow only below the horizon arc (same ellipse as .acc-arc), so the grid stays visible above it */
+      -webkit-mask-image: radial-gradient(1300px 310px at 50% -250px, transparent 99.4%, #000 100%); mask-image: radial-gradient(1300px 310px at 50% -250px, transparent 99.4%, #000 100%); }
+    .acc-lines { position: absolute; inset: 0 0 auto 0; height: 900px; z-index: -1;
+      background: repeating-linear-gradient(90deg, rgba(255,255,255,.025) 0 1px, transparent 1px 7px);
+      -webkit-mask-image: radial-gradient(1300px 310px at 50% -250px, transparent 99.4%, #000 100%), linear-gradient(180deg, #000 30%, transparent 85%); -webkit-mask-composite: source-in;
+      mask-image: radial-gradient(1300px 310px at 50% -250px, transparent 99.4%, #000 100%), linear-gradient(180deg, #000 30%, transparent 85%); mask-composite: intersect; }
+    .acc-arc { position: absolute; left: 50%; top: -560px; width: 2600px; height: 620px; transform: translateX(-50%); border-radius: 50%; z-index: -1;
+      background: transparent;
+      box-shadow: 0 1px 0 rgba(140,200,255,.14), 0 10px 40px rgba(59,158,255,.3), 0 40px 110px rgba(27,79,143,.3); }
+
+    .tst-grid { position: absolute; left: 50%; top: 40px; width: 1200px; height: 720px; transform: translateX(-50%); z-index: -1;
+      background-image: linear-gradient(rgba(148,163,184,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,.05) 1px, transparent 1px);
+      background-size: 72px 72px; background-position: center;
+      -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 45%, #000, transparent); mask-image: radial-gradient(ellipse 50% 50% at 50% 45%, #000, transparent); }
+    .tst-glow { position: absolute; left: 50%; top: 80px; width: 820px; height: 420px; transform: translateX(-50%); z-index: -1;
+      background: radial-gradient(closest-side, rgba(27,79,143,.55), transparent); }
+
+    /* ContainerScroll (vanilla port of container-scroll-animation.tsx) */
+    .cs-header, .cs-card { will-change: transform; transform-origin: 50% 50%; }
+    .headline-grad { background: linear-gradient(180deg, var(--paper) 20%, #c6dcf5 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+    /* ───────── Game rail (vanilla port of skate-deck-rail.tsx, decks → game boxes) ───────── */
+    :root { --mono: "JetBrains Mono", ui-monospace, monospace; --ease: cubic-bezier(.22, 1, .36, 1); }
+    .gr { position: relative; isolation: isolate; width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; overflow: hidden; color: var(--paper);
+      --rail-ink: color-mix(in oklab, var(--paper) 17%, var(--ink)); }
+    .gr-defs { position: absolute; width: 0; height: 0; }
+    .gr-ambient { position: absolute; inset: 0; z-index: -1; pointer-events: none;
+      background: radial-gradient(90% 75% at 22% 18%, color-mix(in oklab, var(--paper) 6%, transparent), transparent 70%), radial-gradient(70% 60% at 50% 55%, color-mix(in oklab, var(--paper) 3%, transparent), transparent 80%);
+      -webkit-mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 80%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 18%, #000 80%, transparent); }
+    .gr-head { position: relative; z-index: 10; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 24px 0; text-align: center; }
+    .gr-eyebrow { font-family: var(--mono); font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .28em; color: var(--blue-hi); }
+    .gr-heading { font-size: 18px; font-weight: 600; line-height: 1.2; letter-spacing: -.02em; text-wrap: balance; }
+    @media (min-width: 768px) { .gr-heading { font-size: 28px; } }
+    .gr-stage { position: relative; flex: none; margin-top: 16px; width: 100%; touch-action: pan-y; user-select: none; -webkit-user-select: none; overflow-x: clip; }
+    .gr-dotsbg { position: absolute; inset: 0; pointer-events: none;
+      background-image: radial-gradient(circle, color-mix(in oklab, var(--paper) 8%, transparent) 0 1.3px, transparent 1.8px); background-size: 22px 22px; background-position: 11px 6px;
+      -webkit-mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 72%, transparent); mask-image: linear-gradient(to bottom, transparent, #000 14%, #000 72%, transparent); }
+    .gr-rail { position: absolute; left: 0; right: 0; z-index: 5; pointer-events: none; }
+    .gr-rail-shadow { position: absolute; left: 12px; right: 12px; height: 12px; border-radius: 999px; background: rgba(0,0,0,.6); filter: blur(5px); }
+    .gr-rail-bar { position: absolute; inset: 0; border-radius: 999px; box-shadow: 0 1px 0 color-mix(in oklab, var(--paper) 14%, transparent);
+      background: linear-gradient(to bottom, color-mix(in oklab, var(--rail-ink) 56%, white) 0%, color-mix(in oklab, var(--rail-ink) 84%, white) 17%, var(--rail-ink) 46%, color-mix(in oklab, var(--rail-ink) 72%, black) 80%, color-mix(in oklab, var(--rail-ink) 50%, black) 100%); }
+    .gr-rail-powder { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 999px; opacity: .25; mix-blend-mode: overlay; }
+    .gr-rail-shine { position: absolute; left: 8px; right: 8px; top: 20%; height: 1px; border-radius: 999px; background: rgba(255,255,255,.25); }
+    .gr-bracket { position: absolute; top: 50%; width: 14px; transform: translateY(-50%); border-radius: 3px; box-shadow: 0 3px 6px rgba(0,0,0,.22);
+      background: linear-gradient(to right, color-mix(in oklab, var(--rail-ink) 70%, white), var(--rail-ink) 55%, color-mix(in oklab, var(--rail-ink) 60%, black)); }
+    .gr-bracket span { position: absolute; left: 50%; width: 4px; height: 4px; transform: translateX(-50%); border-radius: 50%; background: rgba(255,255,255,.3); }
+    .gr-bracket span:first-child { top: 4px; } .gr-bracket span:last-child { bottom: 4px; }
+    .gr-slot { position: absolute; left: 0; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 8px; outline: none; -webkit-tap-highlight-color: transparent; }
+    .gr-slot:focus-visible { outline: 2px solid var(--blue-hi); outline-offset: 4px; }
+    .gr-slot:active .gr-turn img { filter: brightness(.9); }
+    .gr-hang, .gr-swing, .gr-turn, .gr-fill { position: absolute; inset: 0; display: block; }
+    .gr-fill { pointer-events: none; }
+    .gr-turn img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; user-select: none; }
+    .gr-near, .gr-far { position: absolute; inset: 0; display: block; }
+    .gr-near { background: rgba(0,0,0,.7); }
+    .gr-far { background: rgba(0,0,0,.65); opacity: 0; }
+    .gr-shade { position: absolute; inset: 0; pointer-events: none;
+      background: linear-gradient(90deg, color-mix(in oklab, black 34%, transparent), color-mix(in oklab, black 12%, transparent) 45%, color-mix(in oklab, black 4%, transparent)); }
+    .gr-glintwrap { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+    .gr-glint { position: absolute; top: 0; bottom: 0; left: 0; width: 70%; opacity: 0; background: linear-gradient(90deg, transparent, color-mix(in oklab, white 55%, transparent) 50%, transparent); }
+    .gr-hole { position: absolute; left: 50%; transform: translate(-50%, -50%); border-radius: 50%; background: rgba(0,0,0,.8); pointer-events: none;
+      box-shadow: 0 1px 0 color-mix(in oklab, white 35%, transparent), inset 0 1px 1px color-mix(in oklab, black 70%, transparent); }
+    .gr-hook { position: absolute; pointer-events: none; overflow: visible; }
+    .gr-tag { position: absolute; transform-origin: top center; pointer-events: none; }
+    .gr-tag-string { display: block; width: 1px; height: 12px; background: color-mix(in oklab, var(--paper) 40%, transparent); }
+    .gr-tag-card { position: relative; display: block; margin-left: -8px; padding: 8px 6px 4px; white-space: nowrap; border-radius: 3px; border: 1px solid rgba(241,245,249,.1);
+      background: var(--graphite); color: var(--paper); font: 600 9px/1 var(--mono); letter-spacing: .04em; box-shadow: 0 2px 6px color-mix(in oklab, black 22%, transparent); }
+    .gr-tag-hole { position: absolute; left: 8px; top: 3px; width: 3px; height: 3px; transform: translateX(-50%); border-radius: 50%; background: rgba(241,245,249,.3); }
+    .gr-open { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .2s var(--ease);
+      border-radius: 999px; padding: 4px 10px; background: var(--blue); color: var(--ink); font: 600 10px/1 var(--mono); text-transform: uppercase; letter-spacing: .16em; box-shadow: 0 4px 14px rgba(59,158,255,.35); }
+    .gr-slot[data-front] .gr-open { opacity: 1; }
+    .gr-dots { position: relative; z-index: 10; display: flex; justify-content: center; gap: 6px; margin-top: 4px; }
+    .gr-dot { width: 6px; height: 6px; padding: 0; border: 0; border-radius: 999px; background: rgba(241,245,249,.25); cursor: pointer; outline: none; transition: opacity .2s var(--ease); }
+    .gr-dot:hover { background: rgba(241,245,249,.45); }
+    .gr-dot:active { opacity: .6; }
+    .gr-dot:focus-visible { box-shadow: 0 0 0 2px var(--blue-hi); }
+    .gr-dot[aria-current="true"] { width: 24px; background: var(--paper); }
+    .gr-foot { position: relative; z-index: 10; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 10px 24px 18px; text-align: center; }
+    .gr-caption { min-height: 2.75rem; }
+    .gr-cap-name { font-size: 14px; font-weight: 500; }
+    .gr-cap-meta { margin-top: 4px; font-size: 13px; color: var(--mist); font-family: var(--mono); }
+    .gr-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 0 20px; border-radius: 10px; font-size: 14px; font-weight: 500; cursor: pointer;
+      transition: transform .45s cubic-bezier(.34,1.56,.64,1), opacity .25s var(--ease); }
+    .gr-btn:hover { transform: translateY(-1px) scale(1.03); }
+    .gr-btn:active { transform: scale(.96); opacity: .85; }
+    .gr-btn:focus-visible { outline: 2px solid var(--blue-hi); outline-offset: 3px; }
+    .gr-btn-play { background: var(--blue); border: 0; color: var(--ink); font-weight: 600; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 10px 30px rgba(59,158,255,.4); }
+    .gr-btn-play svg { width: 11px; height: 11px; fill: currentColor; }
+
+    /* detail view */
+    .grd { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; overflow-y: auto; padding: 20px; color: var(--paper); font-family: "Space Grotesk", Arial, sans-serif; }
+    @media (min-width: 640px) { .grd { padding: 32px; } }
+    .grd-backdrop { position: absolute; inset: 0; background: rgba(10,14,21,.9); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); opacity: 0; transition: opacity .3s var(--ease); }
+    .grd.shown .grd-backdrop { opacity: 1; }
+    .grd-close { position: absolute; right: 16px; top: 16px; z-index: 10; display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 0; border-radius: 999px; background: none;
+      font-size: 12px; font-weight: 500; letter-spacing: .02em; color: var(--mist); cursor: pointer; outline: none; opacity: 0; transition: opacity .3s var(--ease); }
+    .grd.shown .grd-close { opacity: 1; }
+    .grd-close:hover { color: var(--paper); }
+    .grd-close:active { opacity: .6; }
+    .grd-close:focus-visible { box-shadow: 0 0 0 2px var(--blue-hi); }
+    .grd-close svg { width: 14px; height: 14px; }
+    .grd-grid { position: relative; display: grid; width: 100%; max-width: 768px; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 20px; }
+    @media (min-width: 640px) { .grd-grid { gap: 48px; } }
+    @media (max-width: 639px) { .grd-grid { grid-template-columns: 1fr; justify-items: center; } }
+    .grd-figure { position: relative; height: min(64svh, 600px); transform-origin: top center; }
+    @media (min-width: 640px) { .grd-figure { height: min(70svh, 600px); } }
+    @media (max-width: 639px) { .grd-figure { height: min(46svh, 380px); } }
+    .grd-shadow { position: absolute; inset: 0; transform: translate(8%, 3%); background: rgba(0,0,0,.7); filter: blur(24px); }
+    .grd-spinzone { position: absolute; inset: 0; cursor: grab; touch-action: pan-y; perspective: 1200px; }
+    .grd-spinzone:active { cursor: grabbing; }
+    .grd-spin { position: absolute; inset: 0; transform-style: preserve-3d; }
+    .grd-face { position: absolute; inset: 0; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+    .grd-face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; pointer-events: none; user-select: none; }
+    .grd-info { display: flex; min-width: 0; flex-direction: column; gap: 12px; opacity: 0; transform: translateY(8px); transition: opacity .5s var(--ease) .15s, transform .5s var(--ease) .15s; }
+    .grd.shown .grd-info { opacity: 1; transform: none; }
+    .grd-count { font: 11px/1.4 var(--mono); letter-spacing: .2em; color: var(--mist); }
+    .grd-title { font-size: 22px; font-weight: 700; letter-spacing: -.03em; text-wrap: balance; }
+    @media (min-width: 640px) { .grd-title { font-size: 32px; } }
+    .grd-tagrow { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; }
+    .grd-tag { font: 600 18px/1 var(--mono); }
+    .grd-chip { border: 1px solid var(--steel); border-radius: 6px; padding: 2px 8px; font: 12px/1.5 var(--mono); color: var(--mist); }
+    .grd-desc { font-size: 14px; line-height: 1.7; color: var(--mist); }
+    .grd-details { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 0; }
+    .grd-details li { border: 1px solid var(--steel); border-radius: 999px; padding: 4px 10px; font: 11px/1.3 var(--mono); color: var(--mist); }
+    .grd-sides { display: inline-flex; align-self: flex-start; margin-top: 4px; padding: 4px; border: 1px solid var(--steel); border-radius: 999px; }
+    .grd-sides button { padding: 6px 14px; border: 0; border-radius: 999px; background: none; font-size: 12px; font-weight: 500; color: var(--mist); cursor: pointer; outline: none; transition: opacity .2s var(--ease); }
+    .grd-sides button:hover { color: var(--paper); }
+    .grd-sides button:active { opacity: .6; }
+    .grd-sides button:focus-visible { box-shadow: 0 0 0 2px var(--blue-hi); }
+    .grd-sides button[aria-pressed="true"] { background: var(--blue); color: var(--ink); }
+    @media (prefers-reduced-motion: reduce) { .gr-open, .gr-dot, .grd-backdrop, .grd-close, .grd-info, .grd-sides button, .gr-btn { transition: none; } }
+  </style>
+</head>
+<body>
+  <canvas class="kg" aria-hidden="true" data-kinetic-grid></canvas>
+  <div class="grain" aria-hidden="true"></div>
+
+  <!-- keys the logo's Ink square out so only the glowing wordmark sits on the glass -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <filter id="ta-key" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  1.6 1.6 1.6 0 -0.3" />
+    </filter>
+  </svg>
+
+  <header class="site-header glow-card" data-glow data-glow-card>
+    <div data-glow aria-hidden="true"></div>
+    <div class="sh-row">
+      <a href="#" class="sh-logo" aria-label="Tab Arcade – forside"></a>
+      <nav class="sh-links" aria-label="Hovedmeny">
+        <a href="#" class="sh-link" aria-current="page">Spill</a>
+        <a href="#" class="sh-link">Samlinger</a>
+      </nav>
+      <div class="sh-actions">
+        <button type="button" class="sh-icon" aria-label="Søk etter spill">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+        </button>
+        <a href="#" class="sh-cta">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r=".9" fill="currentColor"/><circle cx="15.5" cy="8.5" r=".9" fill="currentColor"/><circle cx="12" cy="12" r=".9" fill="currentColor"/><circle cx="8.5" cy="15.5" r=".9" fill="currentColor"/><circle cx="15.5" cy="15.5" r=".9" fill="currentColor"/></svg>
+          <span>Tilfeldig spill</span>
+        </a>
+        <button type="button" class="sh-icon sh-menu" aria-label="Åpne meny" aria-expanded="false" aria-controls="sh-panel" data-sh-menu>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+        </button>
+      </div>
+    </div>
+    <nav class="sh-panel" id="sh-panel" aria-label="Hovedmeny" hidden>
+      <a href="#" class="sh-link" aria-current="page">Spill</a>
+      <a href="#" class="sh-link">Samlinger</a>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <div class="hero-bg" aria-hidden="true">
+      <div class="beam beam-1"></div>
+      <div class="beam beam-2"></div>
+      <div class="beam beam-5"></div>
+      <div class="beam beam-3"></div>
+      <div class="beam beam-4"></div>
+      <div class="dots"></div>
+    </div>
+
+    <!-- ContainerScroll -->
+    <div class="h-[60rem] md:h-[80rem] flex items-center justify-center relative p-2 md:p-20" data-cs>
+      <div class="py-10 md:py-40 w-full relative" style="perspective: 1000px">
+        <!-- Header (translateY: 0 → -100px) -->
+        <div class="cs-header max-w-5xl mx-auto text-center" data-cs-header>
+          <h1 class="text-4xl font-semibold tracking-[-0.03em] text-[#94A3B8]">
+            Nettleserspill <br />
+            <span class="headline-grad inline-block text-4xl md:text-[6rem] font-bold mt-1 leading-none tracking-[-0.04em]">i én fane</span>
+          </h1>
+        </div>
+        <!-- Card (rotateX: 20deg → 0, scale: 1.05 → 1 / mobile 0.7 → 0.9) -->
+        <div class="cs-card max-w-5xl -mt-12 mx-auto h-[30rem] md:h-[40rem] w-full border-4 border-[#334155] p-2 md:p-6 bg-[#111827] rounded-[30px]" data-cs-card
+             style="box-shadow: 0 0 #0a0e154d, 0 9px 20px #0a0e154a, 0 37px 37px #0a0e1542, 0 84px 50px #0a0e1526, 0 149px 60px #0a0e150a, 0 233px 65px #0a0e1503, 0 0 80px rgba(59,158,255,.18);">
+          <div class="h-full w-full overflow-hidden rounded-2xl bg-[#0A0E15] md:rounded-2xl md:p-4">
+            <div class="relative h-full w-full overflow-hidden rounded-2xl">
+              <!-- arcade room backdrop -->
+              <img src="https://images.unsplash.com/photo-1511512578047-dfb367046420?w=2000&q=80&auto=format&fit=crop"
+                   alt="" aria-hidden="true"
+                   class="absolute inset-0 mx-auto h-full w-full rounded-2xl object-cover object-center" draggable="false" />
+              <div class="absolute inset-0 bg-[#3B9EFF] mix-blend-multiply opacity-30" aria-hidden="true"></div>
+              <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" aria-hidden="true"></div>
+              <div class="absolute inset-0 bg-[#0A0E15]/70" aria-hidden="true"></div>
+              <!-- game rail hangs on the arcade wall -->
+              <div class="relative h-full w-full" data-game-rail></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="fx" aria-hidden="true">
+    <div class="fx-dots"></div>
+    <div class="fx-glow"></div>
+  </section>
+
+  <section class="acc" aria-hidden="true">
+    <div class="acc-bg"></div>
+    <div class="acc-lines"></div>
+    <div class="acc-arc"></div>
+  </section>
+
+  <section class="tst" aria-hidden="true">
+    <div class="tst-grid"></div>
+    <div class="tst-glow"></div>
+  </section>
+
+  <footer class="foot" aria-hidden="true"></footer>
+
+  <script>
+    // Vanilla port of ContainerScroll (framer-motion useScroll + useTransform).
+    // Progress runs 0 → 1 from the top of the page until the card sits centred in the viewport.
+    (() => {
+      const container = document.querySelector('[data-cs]');
+      const header = container.querySelector('[data-cs-header]');
+      const card = container.querySelector('[data-cs-card]');
+      const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const clamp01 = (v) => Math.min(1, Math.max(0, v));
+      const docTop = (el) => { let y = 0; for (let n = el; n; n = n.offsetParent) y += n.offsetTop; return y; };
+
+      let distance = 1, start = 0, ticking = false;
+
+      const measure = () => {
+        const vh = window.innerHeight;
+        start = docTop(container);
+        const cardTop = docTop(card) - start;
+        const centredTop = (vh - card.offsetHeight) / 2;
+        distance = Math.max(cardTop - centredTop, vh * 0.35);
+      };
+
+      const render = () => {
+        ticking = false;
+        const isMobile = window.innerWidth <= 768;
+        const p = reduceMotion.matches ? 1 : clamp01((window.scrollY - start) / distance);
+        const [s0, s1] = isMobile ? [0.7, 0.9] : [1.05, 1];
+        card.style.transform = `rotateX(${lerp(20, 0, p)}deg) scale(${lerp(s0, s1, p)})`;
+        header.style.transform = `translateY(${lerp(0, -100, p)}px)`;
+      };
+
+      const request = () => { if (!ticking) { ticking = true; requestAnimationFrame(render); } };
+
+      measure(); render();
+      addEventListener('scroll', request, { passive: true });
+      addEventListener('resize', () => { measure(); request(); });
+      reduceMotion.addEventListener('change', request);
+      addEventListener('load', () => { measure(); request(); });
+    })();
+  </script>
+
+  <script>
+    // ───────────────────────────────────────────────────────────────────────────
+    // Game rail — vanilla port of skate-deck-rail.tsx with the decks swapped for
+    // game boxes hanging on peg hooks. Same physics, hover-to-face, drag/fling,
+    // carousel on narrow screens, keyboard control, autoplay and lift-off detail
+    // view (cover ↔ back). UI only: no game logic is wired up yet.
+    // ───────────────────────────────────────────────────────────────────────────
+    (() => {
+      const ASPECT = 0.62;              // game box: 620 × 1000 canvas (deck was 0.238)
+      const PERSPECTIVE = 900, LIFT_Z = 40, LIFT_SCALE = 0.05, GAP = 0.06, FRONT_EXTRA = 0.36;
+      const MAX_H = 380, MIN_RAIL_H = 180, CAROUSEL_MAX_H = 430, EDGE = 24;
+      const RAIL_TOP = 14, RAIL_Y = 0.022, HOOK_LEN = 0.085, HOLE_Y = 0.034, FOOT_PX = 36, FOOT = 0.11;
+      const STAGE_K = 1 + RAIL_Y + HOOK_LEN - HOLE_Y + FOOT;
+      const SWING_K = 26, SWING_DAMP = 2.3, SWING_LIMIT = 12, COUPLE = 0.035, HANG_SHARE = 0.3, RAD = Math.PI / 180;
+
+      const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+      const restAngle = (i) => -8 - ((i * 5 + 3) % 7);
+      const tagScale = (h) => clamp(h / 300, 0.8, 1);
+      const railThickness = (h) => Math.max(8, Math.round(h * 0.032));
+      const footprint = (h, e) => h * ASPECT * (1 + FRONT_EXTRA * clamp(e, 0, 1));
+      const progress = (turn, i) => clamp(1 - turn / restAngle(i), 0, 1.12);
+      const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      const setMask = (el, url) => { const v = `url("${url}") center / contain no-repeat`; el.style.webkitMask = v; el.style.mask = v; };
+
+      function stageGeometry(h) {
+        const railY = Math.round(RAIL_TOP + RAIL_Y * h);
+        const top = railY + (HOOK_LEN - HOLE_Y) * h;
+        return { railY, railT: railThickness(h), top, height: Math.round(top + h + FOOT_PX + FOOT * h) };
+      }
+
+      function hookGeometry(h) {
+        const r = railThickness(h) / 2;
+        const t = Math.max(1.7, h * 0.0078);
+        const rc = r * 0.95 + t * 0.6;
+        const lift = r * 0.25;
+        const length = HOOK_LEN * h;
+        const pad = t + 3;
+        const cx = pad + t / 2;
+        const cy = r + rc + pad;
+        const f = (n) => n.toFixed(2);
+        return {
+          t, rc, cx, cy, width: cx + 2 * rc + pad + t, height: cy + length + pad,
+          left: -cx, top: HOLE_Y * h - (cy + length),
+          pivotX: rc, pivotY: -(HOOK_LEN - HOLE_Y) * h - lift,
+          shank: `M${f(cx)},${f(cy + length)} L${f(cx)},${f(cy - lift)}`,
+          curl: `M${f(cx)},${f(cy - lift)} A${f(rc)},${f(rc)} 0 0 1 ${f(cx + 2 * rc)},${f(cy - lift)} L${f(cx + 2 * rc)},${f(cy + r * 0.3)}`,
+          curlX: cx + rc, curlY: cy - lift,
+        };
+      }
+
+      function defsSvg(uid, h) {
+        const g = hookGeometry(h);
+        const inner = Math.max(0, (g.rc - g.t / 2) / (g.rc + g.t / 2));
+        const span = 1 - inner;
+        const metal = (amount, toward) => `color-mix(in oklab, var(--mist) ${amount}%, ${toward})`;
+        return `<svg aria-hidden="true" width="0" height="0" style="position:absolute" focusable="false"><defs>
+          <linearGradient id="${uid}-shank" gradientUnits="userSpaceOnUse" x1="${g.cx - g.t / 2}" x2="${g.cx + g.t / 2}" y1="0" y2="0">
+            <stop offset="0" style="stop-color:${metal(72, "black")}"/><stop offset="0.3" style="stop-color:${metal(30, "white")}"/><stop offset="0.45" stop-color="white"/>
+            <stop offset="0.74" style="stop-color:${metal(88, "black")}"/><stop offset="1" style="stop-color:${metal(50, "white")}"/>
+          </linearGradient>
+          <radialGradient id="${uid}-curl" gradientUnits="userSpaceOnUse" cx="${g.curlX}" cy="${g.curlY}" r="${g.rc + g.t / 2}">
+            <stop offset="${inner}" style="stop-color:${metal(70, "black")}"/><stop offset="${inner + span * 0.4}" stop-color="white"/>
+            <stop offset="${inner + span * 0.72}" style="stop-color:${metal(85, "black")}"/><stop offset="1" style="stop-color:${metal(55, "white")}"/>
+          </radialGradient>
+          <filter id="${uid}-powder" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+            <feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="1" seed="4" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/>
+          </filter></defs></svg>`;
+      }
+
+      function hookSvg(uid, h) {
+        const g = hookGeometry(h);
+        return `<svg aria-hidden="true" class="gr-hook" width="${g.width}" height="${g.height}" viewBox="0 0 ${g.width.toFixed(2)} ${g.height.toFixed(2)}" style="left:calc(50% + ${g.left.toFixed(2)}px);top:${g.top}px">
+          <g fill="none" stroke-linecap="round" stroke="black" stroke-opacity="0.3" stroke-width="${g.t + 0.6}" transform="translate(0.9 1.3)"><path d="${g.shank}"/><path d="${g.curl}"/></g>
+          <path d="${g.shank}" fill="none" stroke="url(#${uid}-shank)" stroke-width="${g.t}" stroke-linecap="round"/>
+          <path d="${g.curl}" fill="none" stroke="url(#${uid}-curl)" stroke-width="${g.t}" stroke-linecap="round"/>
+          <path d="${g.shank}" fill="none" stroke="white" stroke-opacity="0.6" stroke-width="${g.t * 0.26}" stroke-linecap="round" transform="translate(${(-g.t * 0.16).toFixed(2)} 0)"/>
+        </svg>`;
+      }
+
+      const holeHtml = (h) => { const s = Math.max(4, h * 0.022); return `<span class="gr-hole" aria-hidden="true" style="top:${HOLE_Y * 100}%;width:${s}px;height:${s}px"></span>`; };
+
+      // ── Game box art (620 × 1000 SVG: peg-hook hang tab on top, box below) ──
+      const SHAPE = "M236,0 H384 Q410,0 410,26 V70 H594 Q620,70 620,96 V974 Q620,1000 594,1000 H26 Q0,1000 0,974 V96 Q0,70 26,70 H210 V26 Q210,0 236,0 Z";
+      const svgUri = (svg) => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+      const BLACK = "Arial Black, Arial, Helvetica, sans-serif", MONO = "Courier New, monospace";
+
+      function boxSvg(bg, body) {
+        return `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 620 1000'><defs>
+          <clipPath id='c'><path d='${SHAPE}'/></clipPath>
+          <linearGradient id='tab' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#4a5a73'/><stop offset='1' stop-color='#283447'/></linearGradient>
+          <linearGradient id='fade' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#0A0E15' stop-opacity='0'/><stop offset='.55' stop-color='#0A0E15' stop-opacity='.85'/><stop offset='1' stop-color='#0A0E15' stop-opacity='.97'/></linearGradient>
+          <linearGradient id='sheen' x1='0' x2='1'><stop offset='0' stop-color='#000' stop-opacity='.3'/><stop offset='.035' stop-color='#fff' stop-opacity='.07'/><stop offset='.12' stop-color='#fff' stop-opacity='.03'/><stop offset='.3' stop-color='#fff' stop-opacity='0'/><stop offset='.95' stop-color='#000' stop-opacity='0'/><stop offset='1' stop-color='#000' stop-opacity='.28'/></linearGradient>
+        </defs><g clip-path='url(#c)'>
+          <rect width='620' height='90' fill='url(#tab)'/>
+          <rect y='70' width='620' height='930' fill='${bg}'/>
+          ${body}
+          <rect y='70' width='620' height='930' fill='url(#sheen)'/>
+        </g><path d='${SHAPE}' fill='none' stroke='#fff' stroke-opacity='.14' stroke-width='3'/></svg>`;
+      }
+
+      const strip = `<rect y='70' width='620' height='74' fill='#0A0E15'/>
+        <text x='34' y='120' font-family='${BLACK}' font-weight='900' font-style='italic' font-size='30' fill='#F1F5F9'>TAB ARCADE</text>
+        <rect x='470' y='91' width='116' height='32' rx='6' fill='#3B9EFF'/>
+        <text x='528' y='113' text-anchor='middle' font-family='${MONO}' font-weight='700' font-size='18' fill='#0A0E15'>HTML5</text>`;
+
+      const tile = (x, y, w, h, fill) => `<rect x='${x}' y='${y}' width='${w}' height='${h}' rx='9' fill='${fill}'/><rect x='${x + 6}' y='${y + 6}' width='${w - 12}' height='12' rx='5' fill='#fff' fill-opacity='.22'/>`;
+
+      const ART = {
+        blocks() {
+          const c = 62, ox = 62, cols = ["#3B9EFF", "#8CC8FF", "#1B4F8F", "#F1F5F9", "#3B9EFF", "#8E1F2B", "#8CC8FF", "#1B4F8F"];
+          const rows = [[650, [0, 1, 2, 3, 4, 6, 7]], [588, [0, 1, 3, 4, 6, 7]], [526, [0, 1, 7]], [464, [0]]];
+          let s = `<rect x='56' y='164' width='508' height='552' rx='14' fill='#0A0E15' fill-opacity='.55' stroke='#3B9EFF' stroke-opacity='.35' stroke-width='3'/>`;
+          for (let i = 1; i < 8; i++) s += `<line x1='${ox + i * c}' y1='170' x2='${ox + i * c}' y2='710' stroke='#3B9EFF' stroke-opacity='.08' stroke-width='2'/>`;
+          rows.forEach(([y, list], r) => list.forEach((col, k) => { s += tile(ox + col * c + 2, y, 58, 58, cols[(col + r * 3 + k) % cols.length]); }));
+          [[3, 230], [4, 230], [5, 230], [4, 292]].forEach(([col, y]) => { s += tile(ox + col * c + 2, y, 58, 58, "#8CC8FF"); });
+          [[3, 588], [4, 526], [5, 588], [4, 588]].forEach(([col, y]) => { s += `<rect x='${ox + col * c + 4}' y='${y + 2}' width='54' height='54' rx='8' fill='none' stroke='#8CC8FF' stroke-opacity='.45' stroke-width='3' stroke-dasharray='8 6'/>`; });
+          return s;
+        },
+        space() {
+          let s = "", seed = 7;
+          const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+          for (let i = 0; i < 46; i++) s += `<circle cx='${(rnd() * 620).toFixed(0)}' cy='${(150 + rnd() * 600).toFixed(0)}' r='${(1 + rnd() * 2.6).toFixed(1)}' fill='#F1F5F9' fill-opacity='${(0.35 + rnd() * 0.6).toFixed(2)}'/>`;
+          s += `<circle cx='470' cy='280' r='86' fill='#1B4F8F'/><circle cx='446' cy='254' r='86' fill='#3B9EFF' fill-opacity='.35'/><ellipse cx='470' cy='284' rx='140' ry='26' fill='none' stroke='#8CC8FF' stroke-width='6' stroke-opacity='.7' transform='rotate(-14 470 284)'/>`;
+          [[140, 330, 36], [420, 470, 24], [210, 470, 18], [520, 600, 30]].forEach(([x, y, r]) => { s += `<circle cx='${x}' cy='${y}' r='${r}' fill='#334155'/><circle cx='${x - r * 0.3}' cy='${y - r * 0.2}' r='${r * 0.25}' fill='#1C2535'/><circle cx='${x + r * 0.35}' cy='${y + r * 0.3}' r='${r * 0.16}' fill='#1C2535'/>`; });
+          s += `<line x1='310' y1='540' x2='310' y2='400' stroke='#8CC8FF' stroke-width='6' stroke-linecap='round'/><line x1='310' y1='380' x2='310' y2='340' stroke='#8CC8FF' stroke-width='6' stroke-linecap='round' stroke-opacity='.5'/>`;
+          s += `<polygon points='296,662 310,724 324,662' fill='#3B9EFF'/><polygon points='310,560 354,684 310,654 266,684' fill='#F1F5F9'/><circle cx='310' cy='618' r='10' fill='#3B9EFF'/>`;
+          return s;
+        },
+        words() {
+          const L = ["F", "A", "N", "E", "S", "P", "I", "L", "L", "E", "K", "E", "O", "R", "D", "Å"], hot = [0, 1, 2, 3], size = 112, gap = 12, ox = 68, oy = 180;
+          let s = "";
+          L.forEach((ch, i) => {
+            const x = ox + (i % 4) * (size + gap), y = oy + Math.floor(i / 4) * (size + gap), on = hot.includes(i);
+            s += `<rect x='${x}' y='${y}' width='${size}' height='${size}' rx='16' fill='${on ? "#3B9EFF" : "#1C2535"}'/><text x='${x + size / 2}' y='${y + 78}' text-anchor='middle' font-family='${BLACK}' font-weight='900' font-size='62' fill='${on ? "#0A0E15" : "#F1F5F9"}'>${ch}</text>`;
+          });
+          s += `<path d='M${ox + 56},${oy + 56} H${ox + 3 * (size + gap) + 56}' stroke='#0A0E15' stroke-opacity='.35' stroke-width='10' stroke-linecap='round'/>`;
+          return s;
+        },
+        hop() {
+          let s = `<defs><linearGradient id='sky' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#3B9EFF'/><stop offset='1' stop-color='#1B4F8F'/></linearGradient></defs><rect y='144' width='620' height='856' fill='url(#sky)'/>`;
+          [[110, 220], [470, 330], [250, 460]].forEach(([x, y]) => { s += `<g fill='#F1F5F9' fill-opacity='.3'><circle cx='${x}' cy='${y}' r='30'/><circle cx='${x + 34}' cy='${y - 12}' r='38'/><circle cx='${x + 72}' cy='${y}' r='28'/><rect x='${x - 6}' y='${y}' width='106' height='28' rx='14'/></g>`; });
+          [[60, 650, 210], [330, 548, 200], [110, 430, 170], [360, 310, 180], [200, 196, 120]].forEach(([x, y, w]) => { s += `<rect x='${x}' y='${y}' width='${w}' height='26' rx='13' fill='#0A0E15'/><rect x='${x + 10}' y='${y + 5}' width='${w - 20}' height='6' rx='3' fill='#8CC8FF' fill-opacity='.5'/>`; });
+          s += `<g transform='translate(420 452)'><path d='M30,0 C52,20 58,56 54,92 H6 C2,56 8,20 30,0 Z' fill='#F1F5F9'/><circle cx='30' cy='42' r='12' fill='#3B9EFF' stroke='#0A0E15' stroke-width='4'/><path d='M6,70 L-10,96 H8 Z M54,70 L70,96 H52 Z' fill='#8E1F2B'/></g>`;
+          s += `<g stroke='#F1F5F9' stroke-opacity='.6' stroke-width='5' stroke-linecap='round'><line x1='410' y1='612' x2='396' y2='640'/><line x1='450' y1='612' x2='450' y2='646'/><line x1='490' y1='612' x2='504' y2='640'/></g>`;
+          return s;
+        },
+        snake() {
+          const c = 40, ox = 50, oy = 170;
+          let s = "";
+          for (let i = 0; i <= 13; i++) s += `<line x1='${ox + i * c}' y1='${oy}' x2='${ox + i * c}' y2='${oy + 13 * c}' stroke='#3B9EFF' stroke-opacity='.08' stroke-width='2'/><line x1='${ox}' y1='${oy + i * c}' x2='${ox + 13 * c}' y2='${oy + i * c}' stroke='#3B9EFF' stroke-opacity='.08' stroke-width='2'/>`;
+          const path = [[1, 3], [2, 3], [3, 3], [4, 3], [5, 3], [5, 4], [5, 5], [5, 6], [6, 6], [7, 6], [8, 6], [9, 6], [9, 7], [9, 8], [8, 8], [7, 8], [7, 9], [7, 10]];
+          path.forEach(([x, y], i) => { const head = i === path.length - 1; s += `<rect x='${ox + x * c + 3}' y='${oy + y * c + 3}' width='${c - 6}' height='${c - 6}' rx='8' fill='${head ? "#8CC8FF" : "#3B9EFF"}' fill-opacity='${head ? 1 : (0.35 + 0.6 * i / path.length).toFixed(2)}'/>`; });
+          s += `<circle cx='${ox + 7 * c + 13}' cy='${oy + 10 * c + 26}' r='4' fill='#0A0E15'/><circle cx='${ox + 7 * c + 27}' cy='${oy + 10 * c + 26}' r='4' fill='#0A0E15'/>`;
+          s += `<rect x='${ox + 10 * c + 8}' y='${oy + 11 * c + 8}' width='${c - 16}' height='${c - 16}' rx='6' fill='#8E1F2B'/>`;
+          return s;
+        },
+        twins() {
+          const w = 150, h = 112, gap = 20, ox = 65, oy = 176, up = { 0: "circle", 8: "circle", 4: "tri", 9: "tri" };
+          let s = "";
+          for (let i = 0; i < 12; i++) {
+            const x = ox + (i % 3) * (w + gap), y = oy + Math.floor(i / 3) * (h + gap), face = up[i];
+            if (face) {
+              s += `<rect x='${x}' y='${y}' width='${w}' height='${h}' rx='14' fill='#F1F5F9'/>`;
+              s += face === "circle" ? `<circle cx='${x + w / 2}' cy='${y + h / 2}' r='30' fill='#3B9EFF'/>` : `<polygon points='${x + w / 2},${y + 24} ${x + w / 2 + 34},${y + h - 24} ${x + w / 2 - 34},${y + h - 24}' fill='#8E1F2B'/>`;
+            } else {
+              s += `<rect x='${x}' y='${y}' width='${w}' height='${h}' rx='14' fill='#0A0E15' stroke='#8CC8FF' stroke-opacity='.35' stroke-width='3'/><text x='${x + w / 2}' y='${y + h / 2 + 14}' text-anchor='middle' font-family='${BLACK}' font-style='italic' font-weight='900' font-size='38' fill='#3B9EFF' fill-opacity='.45'>TA</text>`;
+            }
+          }
+          return s;
+        },
+      };
+
+      function frontCover(game) {
+        return svgUri(boxSvg(game.bg, `${ART[game.art]()}${strip}
+          <rect y='720' width='620' height='280' fill='url(#fade)'/>
+          <text x='40' y='884' font-family='${BLACK}' font-weight='900' font-size='${Math.min(58, Math.floor(540 / (game.name.length * 0.64)))}' letter-spacing='-1' fill='#F1F5F9'>${esc(game.name)}</text>
+          <text x='42' y='936' font-family='${MONO}' font-weight='700' font-size='24' fill='#8CC8FF'>${esc(game.series.toUpperCase())}  ${esc(game.width.toUpperCase())}</text>`));
+      }
+
+      function wrap(text, max) {
+        const lines = []; let line = "";
+        text.split(" ").forEach((w) => { if ((line + " " + w).trim().length > max) { lines.push(line); line = w; } else line = (line + " " + w).trim(); });
+        if (line) lines.push(line);
+        return lines;
+      }
+
+      function backCover(game) {
+        let keysX = 40, keys = "";
+        game.keys.forEach((k) => { const kw = Math.max(64, k.length * 17 + 36); keys += `<rect x='${keysX}' y='770' width='${kw}' height='56' rx='10' fill='#1C2535' stroke='#334155' stroke-width='3'/><text x='${keysX + kw / 2}' y='807' text-anchor='middle' font-family='${MONO}' font-weight='700' font-size='22' fill='#F1F5F9'>${esc(k)}</text>`; keysX += kw + 12; });
+        let bars = "", bx = 56;
+        for (let i = 0; bx < 224; i++) { const bw = [3, 5, 2, 6][(i * 7) % 4]; if (bx + bw > 224) break; bars += `<rect x='${bx}' y='892' width='${bw}' height='52' fill='#0A0E15'/>`; bx += bw + 3; }
+        const lines = wrap(game.description, 34).map((l, i) => `<text x='40' y='${618 + i * 36}' font-family='Arial, Helvetica, sans-serif' font-size='25' fill='#94A3B8'>${esc(l)}</text>`).join("");
+        return svgUri(boxSvg("#111827", `${strip}
+          <defs><clipPath id='shot'><rect x='40' y='166' width='540' height='330' rx='16'/></clipPath></defs>
+          <g clip-path='url(#shot)'><rect x='40' y='166' width='540' height='330' fill='${game.bg}'/>
+            <svg x='40' y='166' width='540' height='330' viewBox='0 150 620 575' preserveAspectRatio='xMidYMax slice'>${ART[game.art]()}</svg></g>
+          <rect x='40' y='166' width='540' height='330' rx='16' fill='none' stroke='#8CC8FF' stroke-opacity='.35' stroke-width='3'/>
+          <text x='40' y='566' font-family='${BLACK}' font-weight='900' font-size='38' fill='#F1F5F9'>${esc(game.name)}</text>
+          ${lines}
+          <text x='40' y='752' font-family='${MONO}' font-weight='700' font-size='20' letter-spacing='3' fill='#8CC8FF'>KONTROLLER</text>
+          ${keys}
+          <rect x='40' y='876' width='200' height='84' rx='8' fill='#F1F5F9'/>${bars}
+          <text x='264' y='912' font-family='${MONO}' font-weight='700' font-size='20' fill='#94A3B8'>SPILL GRATIS I</text>
+          <text x='264' y='940' font-family='${MONO}' font-weight='700' font-size='20' fill='#94A3B8'>NETTLESEREN</text>`));
+      }
+
+      const GAMES = [
+        { id: "block-drop", name: "Blokkfall", series: "Puslespill", width: "1 spiller", tag: "3 min", bg: "#0f1d33", art: "blocks", keys: ["←", "→", "↓", "MELLOMROM"],
+          description: "Stable fallende blokker til hele rader og fjern dem før brønnen blir full.", details: ["Tastatur", "Berøring", "Endeløs modus", "Toppliste"] },
+        { id: "star-dodger", name: "Stjerneflukt", series: "Arkade", width: "1 spiller", tag: "2 min", bg: "#0A0E15", art: "space", keys: ["←", "→", "MELLOMROM"],
+          description: "Styr et lite romskip gjennom et asteroidebelte som går fortere hvert tiende sekund.", details: ["Tastatur", "Mus", "Berøring", "Korte runder"] },
+        { id: "word-sprint", name: "Ordsprint", series: "Ord", width: "1 spiller", tag: "4 min", bg: "#F1F5F9", art: "words", keys: ["A–Å", "ENTER"],
+          description: "Finn så mange ord du kan i et rutenett av bokstaver før tiden renner ut.", details: ["Tastatur", "Berøring", "Daglig rutenett", "Runder på 60 sekunder"] },
+        { id: "rocket-hop", name: "Raketthopp", series: "Plattform", width: "1 spiller", tag: "5 min", bg: "#3B9EFF", art: "hop", keys: ["←", "→"],
+          description: "Hopp med en liten rakett fra plattform til plattform og se hvor høyt du kommer.", details: ["Tastatur", "Berøring", "Endeløs klatring", "Toppliste"] },
+        { id: "snake-loop", name: "Slangeløkka", series: "Retro", width: "1 spiller", tag: "3 min", bg: "#111827", art: "snake", keys: ["↑", "↓", "←", "→"],
+          description: "Styr en voksende slange rundt brettet, spis prikkene og ikke bit deg selv i halen.", details: ["Tastatur", "Sveip", "Klassiske regler", "Fartsnivåer"] },
+        { id: "tile-twins", name: "Brikkepar", series: "Hukommelse", width: "1–2 spillere", tag: "4 min", bg: "#1B4F8F", art: "twins", keys: ["KLIKK", "TRYKK"],
+          description: "Snu to brikker om gangen og finn alle parene på færrest mulig trekk.", details: ["Mus", "Berøring", "Tospillermodus", "Tre brettstørrelser"] },
+      ].map((g) => ({ ...g, image: frontCover(g), backImage: backCover(g) }));
+
+      const PLAY_ICON = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.8v14.4a.8.8 0 0 0 1.2.7l11.3-7.2a.8.8 0 0 0 0-1.4L8.2 4.1a.8.8 0 0 0-1.2.7Z"/></svg>`;
+
+      function createGameRail(root, opts) {
+        const items = opts.items, count = items.length, labels = opts.labels, interval = opts.interval ?? 2600;
+        const uid = "gr" + Math.random().toString(36).slice(2, 8);
+        const reducedMq = matchMedia("(prefers-reduced-motion: reduce)");
+        const st = { active: null, requested: undefined, focusIndex: 0, openIndex: null, reduced: reducedMq.matches, playing: !!opts.autoplay, visible: true, size: { width: 0, h: 300, carousel: false }, carouselIndex: 0 };
+        const sim = { x: [], vx: [], tx: [], turn: [], vturn: [], tturn: [], swing: [], vswing: [], tag: [], vtag: [], frameX: [], frameV: [], acc: [], drag: -1, grab: 0, free: 0, last: 0, raf: 0 };
+        let pointer = { id: -1, index: -1, x: 0, y: 0, moved: false, kind: "", swipe: 0, lastX: 0, lastT: 0, v: 0 };
+        const R = { slots: [], hangs: [], swings: [], turns: [], shades: [], glints: [], nears: [], fars: [], tags: [] };
+        let pendingOpen = -1, autoTimer = 0, brushed = false;
+
+        root.innerHTML = `<section class="gr" data-mode="rail" aria-label="${esc(opts.heading)}">
+          <div class="gr-defs"></div>
+          <div class="gr-ambient" aria-hidden="true"></div>
+          <header class="gr-head"><p class="gr-eyebrow">${esc(opts.eyebrow)}</p><h2 class="gr-heading">${esc(opts.heading)}</h2></header>
+          <div class="gr-stage" role="group" aria-roledescription="spillvegg" aria-label="${esc(opts.heading)}"></div>
+          <div class="gr-dots" role="group" aria-label="${esc(opts.heading)}" hidden></div>
+          <div class="gr-foot">
+            <div id="${uid}-caption" class="gr-caption" aria-live="polite"><p class="gr-cap-name"></p><p class="gr-cap-meta"></p></div>
+            ${opts.actionHtml ?? ""}
+          </div></section>`;
+        const section = root.querySelector(".gr"), defsEl = root.querySelector(".gr-defs"), stage = root.querySelector(".gr-stage");
+        const dotsEl = root.querySelector(".gr-dots"), headEl = root.querySelector(".gr-head"), footEl = root.querySelector(".gr-foot");
+        const capName = root.querySelector(".gr-cap-name"), capMeta = root.querySelector(".gr-cap-meta");
+
+        // Pointer positions in the stage's own (untransformed) pixels, so hit-tests stay right while the scroll card is tilted or scaled.
+        const toLocal = (cx, cy) => { const b = stage.getBoundingClientRect(); return { x: (cx - b.left) * (stage.offsetWidth / b.width), y: (cy - b.top) * (stage.offsetHeight / b.height), k: stage.offsetWidth / b.width }; };
+
+        function targets(h, width, carousel, front, centre) {
+          const deckW = h * ASPECT;
+          const feet = items.map((_, i) => footprint(h, i === front ? 1 : 0));
+          if (carousel) {
+            const gap = GAP * h * 1.5, c = clamp(centre, 0, Math.max(0, feet.length - 1)), xs = feet.map(() => 0);
+            xs[c] = width / 2;
+            for (let i = c + 1; i < feet.length; i++) xs[i] = xs[i - 1] + (feet[i - 1] + feet[i]) / 2 + gap;
+            for (let i = c - 1; i >= 0; i--) xs[i] = xs[i + 1] - (feet[i + 1] + feet[i]) / 2 - gap;
+            const left = xs[0] - feet[0] / 2, right = xs[feet.length - 1] + feet[feet.length - 1] / 2;
+            const shift = right - left <= width - 2 * EDGE ? (width - left - right) / 2 : left > EDGE ? EDGE - left : right < width - EDGE ? width - EDGE - right : 0;
+            return xs.map((x) => x + shift);
+          }
+          const n = feet.length;
+          const restGap = clamp((width - 2 * EDGE - n * deckW - FRONT_EXTRA * deckW) / Math.max(1, n - 1), GAP * h, deckW * 0.8);
+          const total = feet.reduce((sum, f) => sum + f, 0) + restGap * Math.max(0, n - 1);
+          let cursor = (width - total) / 2;
+          return feet.map((f) => { const x = cursor + f / 2; cursor += f + restGap; return x; });
+        }
+
+        function paint(i) {
+          const s = sim, { h } = st.size, deckW = h * ASPECT, slot = R.slots[i];
+          if (!slot) return;
+          const angle = s.turn[i] ?? restAngle(i), e = progress(angle, i), lift = Math.min(1, e), theta = s.swing[i] ?? 0;
+          slot.style.transform = `translate3d(${((s.x[i] ?? 0) - deckW / 2).toFixed(2)}px,0,0)`;
+          R.hangs[i].style.transform = `rotate(${(theta * HANG_SHARE).toFixed(3)}deg)`;
+          R.swings[i].style.transform = `rotate(${(theta * (1 - HANG_SHARE)).toFixed(3)}deg)`;
+          R.turns[i].style.transform = `perspective(${PERSPECTIVE}px) rotateY(${angle.toFixed(2)}deg) translateZ(${(LIFT_Z * lift).toFixed(2)}px) scale(${(1 + LIFT_SCALE * e).toFixed(4)})`;
+          R.shades[i].style.opacity = (1 - lift).toFixed(3);
+          R.glints[i].style.transform = `translate3d(${(-140 + 290 * lift).toFixed(1)}%,0,0) skewX(-14deg)`;
+          R.glints[i].style.opacity = (Math.sin(Math.PI * clamp(lift, 0, 1)) * 0.95).toFixed(3);
+          R.nears[i].style.opacity = (1 - lift).toFixed(3);
+          R.nears[i].style.transform = `translate3d(${(deckW * 0.07).toFixed(1)}px, ${(h * 0.012).toFixed(1)}px, 0)`;
+          R.fars[i].style.opacity = lift.toFixed(3);
+          R.fars[i].style.transform = `translate3d(${(deckW * (0.07 + 0.2 * lift)).toFixed(1)}px, ${(h * (0.012 + 0.045 * lift)).toFixed(1)}px, 0) scale(${(1 + 0.05 * lift).toFixed(3)})`;
+          if (R.tags[i]) R.tags[i].style.transform = `rotate(${(-9 + (s.tag[i] ?? 0)).toFixed(2)}deg) scale(${tagScale(h).toFixed(3)})`;
+        }
+
+        function step(now) {
+          const s = sim, n = count;
+          const dt = s.last ? Math.min(0.1, (now - s.last) / 1000) : 1 / 60;
+          s.last = now;
+          const { h, width, carousel } = st.size, deckW = h * ASPECT;
+          const tail = h * (1 - HOLE_Y) + HOOK_LEN * h * HANG_SHARE;
+          const spacing = (i) => (footprint(h, progress(s.turn[i] ?? 0, i)) + footprint(h, progress(s.turn[i + 1] ?? 0, i + 1))) / 2 + h * 0.012;
+          for (let i = 0; i < n; i++) s.frameX[i] = s.x[i] ?? 0;
+          const sub = Math.max(2, Math.ceil(dt / 0.017)), sdt = dt / sub;
+          for (let k = 0; k < sub; k++) {
+            for (let i = 0; i < n; i++) {
+              if (i === s.drag) continue;
+              const restoring = now > s.free, stiff = restoring ? 130 : 0, damp = restoring ? 2 * Math.sqrt(130) * 0.86 : 3.2;
+              const ax = -stiff * ((s.x[i] ?? 0) - (s.tx[i] ?? 0)) - damp * (s.vx[i] ?? 0);
+              s.vx[i] = (s.vx[i] ?? 0) + ax * sdt;
+              s.x[i] = (s.x[i] ?? 0) + s.vx[i] * sdt;
+            }
+            for (let pass = 0; pass < 2; pass++) {
+              for (let i = 0; i < n - 1; i++) {
+                const a = s.x[i] ?? 0, b = s.x[i + 1] ?? 0, overlap = spacing(i) - (b - a);
+                if (overlap <= 0) continue;
+                if (i === s.drag) s.x[i + 1] = b + overlap;
+                else if (i + 1 === s.drag) s.x[i] = a - overlap;
+                else { s.x[i] = a - overlap / 2; s.x[i + 1] = b + overlap / 2; }
+                const va = s.vx[i] ?? 0, vb = s.vx[i + 1] ?? 0;
+                if (va > vb) {
+                  const shared = (va + vb) / 2, kick = (va - vb) * 0.12;
+                  if (i !== s.drag) s.vx[i] = shared - kick;
+                  if (i + 1 !== s.drag) s.vx[i + 1] = shared + kick;
+                }
+              }
+            }
+            if (!carousel && n > 0) {
+              const first = EDGE * 0.5 + footprint(h, progress(s.turn[0] ?? 0, 0)) / 2;
+              const last = width - EDGE * 0.5 - footprint(h, progress(s.turn[n - 1] ?? 0, n - 1)) / 2;
+              if (s.x[0] < first) { s.x[0] = first; s.vx[0] = Math.abs(s.vx[0] ?? 0) * 0.3; }
+              if (s.x[n - 1] > last) { s.x[n - 1] = last; s.vx[n - 1] = -Math.abs(s.vx[n - 1] ?? 0) * 0.3; }
+              for (let i = 0; i < n - 1; i++) {
+                const min = s.x[i] + spacing(i);
+                if (s.x[i + 1] >= min - 0.01) continue;
+                s.x[i + 1] = min;
+                if (i + 1 !== s.drag && s.vx[i + 1] < s.vx[i]) s.vx[i + 1] = s.vx[i];
+              }
+              if (s.x[n - 1] > last) s.x[n - 1] = last;
+              for (let i = n - 1; i > 0; i--) {
+                const max = s.x[i] - spacing(i - 1);
+                if (s.x[i - 1] <= max + 0.01) continue;
+                s.x[i - 1] = max;
+                if (i - 1 !== s.drag && s.vx[i - 1] > s.vx[i]) s.vx[i - 1] = s.vx[i];
+              }
+            }
+            for (let i = 0; i < n; i++) {
+              const ta = -150 * ((s.turn[i] ?? 0) - (s.tturn[i] ?? 0)) - 2 * Math.sqrt(150) * 0.78 * (s.vturn[i] ?? 0);
+              s.vturn[i] = (s.vturn[i] ?? 0) + ta * sdt;
+              s.turn[i] = (s.turn[i] ?? 0) + s.vturn[i] * sdt;
+              const sa = -SWING_K * (s.swing[i] ?? 0) - SWING_DAMP * (s.vswing[i] ?? 0) + (s.acc[i] ?? 0) * COUPLE;
+              s.vswing[i] = (s.vswing[i] ?? 0) + sa * sdt;
+              let swing = (s.swing[i] ?? 0) + s.vswing[i] * sdt;
+              if (Math.abs(swing) > SWING_LIMIT) {
+                swing = Math.sign(swing) * SWING_LIMIT;
+                if (s.vswing[i] * swing > 0) s.vswing[i] = -s.vswing[i] * 0.25;
+              }
+              s.swing[i] = swing;
+              const tagA = -46 * ((s.tag[i] ?? 0) - swing * 0.6) - 3.4 * (s.vtag[i] ?? 0) - s.vswing[i] * 0.9;
+              s.vtag[i] = (s.vtag[i] ?? 0) + tagA * sdt;
+              s.tag[i] = clamp((s.tag[i] ?? 0) + s.vtag[i] * sdt, -30, 30);
+            }
+            for (let pass = 0; pass < 2; pass++) {
+              for (let i = 0; i < n - 1; i++) {
+                if (progress(s.turn[i] ?? 0, i) > 0.5 || progress(s.turn[i + 1] ?? 0, i + 1) > 0.5) continue;
+                const ta = s.x[i] - tail * Math.sin(s.swing[i] * RAD), tb = s.x[i + 1] - tail * Math.sin(s.swing[i + 1] * RAD);
+                const overlap = deckW * 0.98 + 1 - (tb - ta);
+                if (overlap <= 0) continue;
+                const turn = overlap / 2 / tail / RAD;
+                s.swing[i] = clamp(s.swing[i] + turn, -SWING_LIMIT, SWING_LIMIT);
+                s.swing[i + 1] = clamp(s.swing[i + 1] - turn, -SWING_LIMIT, SWING_LIMIT);
+                const wa = s.vswing[i], wb = s.vswing[i + 1];
+                if (wa < wb) { const mean = (wa + wb) / 2; s.vswing[i] = mean + (wb - wa) * 0.18; s.vswing[i + 1] = mean - (wb - wa) * 0.18; }
+              }
+            }
+          }
+          for (let i = 0; i < n; i++) {
+            const v = ((s.x[i] ?? 0) - (s.frameX[i] ?? 0)) / dt, a = (v - (s.frameV[i] ?? 0)) / dt;
+            s.frameV[i] = v;
+            s.acc[i] = (s.acc[i] ?? 0) * 0.5 + clamp(a, -30000, 30000) * 0.5;
+          }
+          let busy = s.drag >= 0 || now < s.free;
+          for (let i = 0; i < n; i++) {
+            paint(i);
+            if (Math.abs(s.vx[i] ?? 0) > 0.4 || (now > s.free && Math.abs((s.x[i] ?? 0) - (s.tx[i] ?? 0)) > 0.25) || Math.abs((s.turn[i] ?? 0) - (s.tturn[i] ?? 0)) > 0.05 || Math.abs(s.vturn[i] ?? 0) > 0.05 || Math.abs(s.swing[i] ?? 0) > 0.02 || Math.abs(s.vswing[i] ?? 0) > 0.05 || Math.abs(s.tag[i] ?? 0) > 0.05 || Math.abs(s.vtag[i] ?? 0) > 0.08 || Math.abs(s.acc[i] ?? 0) > 1) busy = true;
+          }
+          if (busy) s.raf = requestAnimationFrame(step);
+          else {
+            s.raf = 0; s.last = 0;
+            for (let i = 0; i < n; i++) {
+              if (now > s.free) s.x[i] = s.tx[i] ?? 0;
+              s.turn[i] = s.tturn[i] ?? restAngle(i); s.vturn[i] = 0;
+              s.swing[i] = 0; s.vswing[i] = 0; s.tag[i] = 0; s.vtag[i] = 0; s.acc[i] = 0; s.frameV[i] = 0;
+              paint(i);
+            }
+          }
+        }
+
+        function kick() {
+          const s = sim;
+          if (st.reduced) {
+            for (let i = 0; i < count; i++) {
+              s.x[i] = s.tx[i] ?? 0; s.vx[i] = 0; s.turn[i] = s.tturn[i] ?? restAngle(i); s.vturn[i] = 0;
+              s.swing[i] = 0; s.vswing[i] = 0; s.tag[i] = 0; s.vtag[i] = 0; s.acc[i] = 0; s.frameV[i] = 0;
+              paint(i);
+            }
+            return;
+          }
+          if (!s.raf) { s.last = 0; s.raf = requestAnimationFrame(step); }
+        }
+
+        function impulse(i, amount) {
+          if (st.reduced || i < 0 || i >= count) return;
+          sim.vswing[i] = (sim.vswing[i] ?? 0) + amount;
+          kick();
+        }
+
+        function layoutTargets() {
+          if (!st.size.width) return;
+          const s = sim, { h, width, carousel } = st.size, front = st.active;
+          const xs = targets(h, width, carousel, front, st.active ?? st.carouselIndex);
+          const fresh = s.x.length !== count;
+          for (let i = 0; i < count; i++) {
+            s.tx[i] = xs[i] + (carousel ? pointer.swipe : 0);
+            s.tturn[i] = i === front ? 0 : restAngle(i);
+            if (fresh || st.reduced) {
+              s.x[i] = s.tx[i]; s.vx[i] = 0; s.frameX[i] = s.x[i]; s.frameV[i] = 0; s.acc[i] = 0;
+              s.turn[i] = s.tturn[i]; s.vturn[i] = 0;
+              s.swing[i] = s.swing[i] ?? 0; s.vswing[i] = s.vswing[i] ?? 0; s.tag[i] = 0; s.vtag[i] = 0;
+            }
+          }
+          if (fresh) { s.x.length = count; for (let i = 0; i < count; i++) paint(i); }
+          kick();
+        }
+
+        function updateUI() {
+          const carousel = st.size.carousel;
+          R.slots.forEach((slot, i) => {
+            const facing = st.active === i;
+            slot.toggleAttribute("data-front", facing);
+            slot.setAttribute("aria-pressed", String(facing));
+            slot.style.zIndex = facing ? 30 : 10 + i;
+            slot.tabIndex = i === (st.active ?? st.focusIndex) ? 0 : -1;
+          });
+          section.dataset.mode = carousel ? "carousel" : "rail";
+          section.dataset.active = st.active ?? "";
+          const cur = st.active === null ? null : items[st.active];
+          capName.textContent = cur ? cur.name : opts.caption;
+          capMeta.textContent = cur ? [cur.series, cur.tag].filter(Boolean).join(" · ") : "";
+          capMeta.hidden = !cur;
+          const ci = carousel ? (st.active ?? st.carouselIndex) : null;
+          dotsEl.querySelectorAll(".gr-dot").forEach((d, i) => d.setAttribute("aria-current", String(ci === i)));
+        }
+
+        function setActive(index) {
+          const old = st.active;
+          st.active = index; st.requested = undefined;
+          if (old !== index) {
+            if (index !== null) { impulse(index - 1, -26); impulse(index + 1, 26); st.carouselIndex = index; }
+            if (old !== null) { impulse(old - 1, 12); impulse(old + 1, -12); }
+          }
+          updateUI(); layoutTargets(); scheduleAuto();
+        }
+
+        function choose(index) {
+          if (index === st.active || index === st.requested) return;
+          st.requested = index;
+          setActive(index);
+        }
+
+        function stop() { st.playing = false; scheduleAuto(); }
+
+        function scheduleAuto() {
+          clearTimeout(autoTimer); autoTimer = 0;
+          if (!st.playing || st.reduced || !st.visible || st.openIndex !== null || !count || !st.size.width) return;
+          autoTimer = setTimeout(() => { const cur = st.active; choose(cur === null ? 0 : (cur + 1) % count); }, st.active === null ? 1100 : interval);
+        }
+
+        function renderStage() {
+          const { h, carousel } = st.size, g = stageGeometry(h), hk = hookGeometry(h), w = h * ASPECT;
+          defsEl.innerHTML = defsSvg(uid, h);
+          stage.style.height = g.height + "px";
+          let html = `<div class="gr-dotsbg" aria-hidden="true"></div>
+            <div class="gr-rail" aria-hidden="true" style="top:${g.railY - g.railT / 2}px;height:${g.railT}px">
+              <div class="gr-rail-shadow" style="top:${g.railT + 1}px"></div><div class="gr-rail-bar"></div>
+              <svg class="gr-rail-powder" preserveAspectRatio="none"><rect width="100%" height="100%" filter="url(#${uid}-powder)"/></svg>
+              <div class="gr-rail-shine"></div>
+              <div class="gr-bracket" style="left:8px;height:${g.railT * 2.8}px"><span></span><span></span></div>
+              <div class="gr-bracket" style="right:8px;height:${g.railT * 2.8}px"><span></span><span></span></div>
+            </div>`;
+          items.forEach((item, i) => {
+            html += `<button type="button" class="gr-slot" data-deck="${i}" aria-label="${esc(item.name)}" aria-describedby="${uid}-caption" style="top:${g.top}px;width:${w}px;height:${h}px;z-index:${10 + i}">
+              <span class="gr-hang" style="transform-origin:calc(50% + ${hk.pivotX.toFixed(2)}px) ${hk.pivotY.toFixed(2)}px">
+                <span class="gr-swing" style="transform-origin:50% ${HOLE_Y * 100}%">
+                  <span class="gr-fill" aria-hidden="true" style="filter:blur(${Math.max(2, h * 0.008).toFixed(1)}px)"><span class="gr-near" data-mask></span></span>
+                  <span class="gr-fill" aria-hidden="true" style="filter:blur(${Math.max(6, h * 0.03).toFixed(1)}px)"><span class="gr-far" data-mask></span></span>
+                  <span class="gr-turn" style="transform-origin:50% ${HOLE_Y * 100}%;transform:perspective(${PERSPECTIVE}px) rotateY(${restAngle(i)}deg)">
+                    <img src="${item.image}" alt="" draggable="false" decoding="async">
+                    <span class="gr-shade" data-mask aria-hidden="true"></span>
+                    <span class="gr-glintwrap" data-mask aria-hidden="true"><span class="gr-glint"></span></span>
+                    ${holeHtml(h)}
+                  </span>
+                </span>
+                ${hookSvg(uid, h)}
+                ${item.tag ? `<span class="gr-tag" aria-hidden="true" style="left:calc(50% + ${(hk.t * 0.6).toFixed(1)}px);top:${HOLE_Y * 100}%;transform:rotate(-9deg) scale(${tagScale(h).toFixed(3)})"><span class="gr-tag-string"></span><span class="gr-tag-card"><span class="gr-tag-hole"></span>${esc(item.tag)}</span></span>` : ""}
+              </span>
+              <span class="gr-open" aria-hidden="true" style="top:${h * 1.12 + 8}px">${esc(labels.open)}</span>
+            </button>`;
+          });
+          stage.innerHTML = html;
+          Object.keys(R).forEach((k) => (R[k] = []));
+          stage.querySelectorAll(".gr-slot").forEach((slot, i) => {
+            R.slots[i] = slot;
+            R.hangs[i] = slot.querySelector(".gr-hang"); R.swings[i] = slot.querySelector(".gr-swing"); R.turns[i] = slot.querySelector(".gr-turn");
+            R.shades[i] = slot.querySelector(".gr-shade"); R.glints[i] = slot.querySelector(".gr-glint");
+            R.nears[i] = slot.querySelector(".gr-near"); R.fars[i] = slot.querySelector(".gr-far"); R.tags[i] = slot.querySelector(".gr-tag");
+            slot.querySelectorAll("[data-mask]").forEach((el) => setMask(el, items[i].image));
+            slot.addEventListener("focus", () => { st.focusIndex = i; if (pointer.id < 0) { stop(); choose(i); } updateUI(); });
+            slot.addEventListener("click", (event) => { const pending = pendingOpen; pendingOpen = -1; if (event.detail === 0 || pending === i) openDetail(i); });
+          });
+          dotsEl.hidden = !(carousel && count > 1);
+          dotsEl.innerHTML = carousel && count > 1 ? items.map((item, i) => `<button type="button" class="gr-dot" tabindex="-1" aria-label="${esc(item.name)}" data-dot="${i}"></button>`).join("") : "";
+          dotsEl.querySelectorAll(".gr-dot").forEach((d) => d.addEventListener("click", () => { stop(); choose(Number(d.dataset.dot)); }));
+          for (let i = 0; i < count; i++) paint(i);
+          updateUI();
+        }
+
+        function measure() {
+          const width = stage.clientWidth;
+          if (!width) return;
+          const chrome = headEl.offsetHeight + footEl.offsetHeight + (dotsEl.hidden ? 0 : dotsEl.offsetHeight + 4) + 16;
+          const avail = root.clientHeight || window.innerHeight;
+          const byHeight = (avail - chrome - 12 - RAIL_TOP - FOOT_PX) / STAGE_K;
+          const fit = (width - 2 * EDGE) / (Math.max(1, count) * (ASPECT + GAP) + FRONT_EXTRA * ASPECT);
+          const carousel = fit < MIN_RAIL_H;
+          const raw = carousel ? Math.min(CAROUSEL_MAX_H, width * 0.92, byHeight) : Math.min(MAX_H, fit, byHeight);
+          const h = Math.round(Math.max(120, raw));
+          const old = st.size;
+          if (Math.abs(old.width - width) < 0.5 && old.carousel === carousel && Math.abs(old.h - h) < 1) return;
+          const rebuild = old.h !== h || old.carousel !== carousel || !R.slots.length;
+          st.size = { width, h, carousel };
+          if (rebuild) renderStage();
+          layoutTargets();
+          if (!brushed && !st.reduced) {
+            brushed = true;
+            items.forEach((_, i) => setTimeout(() => impulse(i, 38 - i * 2), 90 + i * 60));
+          }
+          scheduleAuto();
+        }
+
+        function nearest(clientX, clientY) {
+          const { x, y } = toLocal(clientX, clientY), { h } = st.size, g = stageGeometry(h);
+          if (y < g.railY - 10 || y > g.height) return null;
+          let best = null, distance = Infinity;
+          for (let i = 0; i < count; i++) {
+            const half = footprint(h, progress(sim.turn[i] ?? 0, i)) / 2 + 4, d = Math.abs(x - (sim.x[i] ?? 0));
+            if (d < half && d < distance) { best = i; distance = d; }
+          }
+          return best;
+        }
+
+        stage.addEventListener("pointermove", (event) => {
+          const p = pointer, s = sim;
+          if (p.id === event.pointerId) {
+            const local = toLocal(event.clientX, event.clientY);
+            const dx = (event.clientX - p.x) * local.k, now = performance.now();
+            if (!p.moved && Math.abs(dx) > 6 && Math.abs(event.clientX - p.x) > Math.abs(event.clientY - p.y)) {
+              p.moved = true; stop();
+              if (stage.isConnected) stage.setPointerCapture(event.pointerId);
+              if (!st.size.carousel && p.index >= 0) { s.drag = p.index; s.grab = local.x - (s.x[p.index] ?? 0); }
+            }
+            if (p.moved) {
+              const v = ((event.clientX - p.lastX) * local.k) / Math.max(1, now - p.lastT);
+              p.v = p.v * 0.6 + v * 0.4; p.lastX = event.clientX; p.lastT = now;
+              if (s.drag >= 0) { s.vx[s.drag] = p.v * 1000; s.x[s.drag] = local.x - s.grab; s.free = now + 900; kick(); }
+              else if (st.size.carousel) {
+                p.swipe = dx;
+                const xs = targets(st.size.h, st.size.width, true, st.active, st.active ?? st.carouselIndex);
+                for (let i = 0; i < count; i++) s.tx[i] = xs[i] + dx;
+                kick();
+              }
+            }
+            return;
+          }
+          if (event.pointerType !== "mouse" || st.size.carousel || st.openIndex !== null) return;
+          const hit = nearest(event.clientX, event.clientY), current = st.active;
+          if (current !== null && hit !== current) {
+            const keep = Math.abs(toLocal(event.clientX, event.clientY).x - (s.x[current] ?? 0)) < footprint(st.size.h, 1) / 2 + 10;
+            if (keep && hit === null) return;
+          }
+          if (hit !== null) { stop(); choose(hit); }
+        });
+
+        stage.addEventListener("pointerdown", (event) => {
+          if (event.button !== 0) return;
+          const hit = nearest(event.clientX, event.clientY), now = performance.now();
+          pendingOpen = -1;
+          pointer = { id: event.pointerId, index: hit ?? -1, x: event.clientX, y: event.clientY, moved: false, kind: event.pointerType, swipe: 0, lastX: event.clientX, lastT: now, v: 0 };
+        });
+
+        function finishPointer(event, cancelled) {
+          const p = pointer;
+          if (p.id !== event.pointerId) return;
+          const s = sim;
+          if (stage.hasPointerCapture(event.pointerId)) stage.releasePointerCapture(event.pointerId);
+          pointer = { ...p, id: -1 };
+          if (s.drag >= 0) {
+            const idle = performance.now() - p.lastT;
+            s.vx[s.drag] = (s.vx[s.drag] ?? 0) * clamp(1 - idle / 120, 0, 1);
+            s.drag = -1; s.free = performance.now() + 700;
+            kick();
+            return;
+          }
+          if (p.moved && st.size.carousel) {
+            const dx = event.clientX - p.x, current = st.active ?? st.carouselIndex;
+            const advance = Math.abs(dx) > 40 || Math.abs(p.v) > 0.45 ? (dx < 0 ? 1 : -1) : 0;
+            pointer.swipe = 0;
+            const next = clamp(current + advance, 0, count - 1);
+            if (next === st.active) layoutTargets(); else choose(next);
+            for (let i = 0; i < count; i++) impulse(i, clamp(-p.v * 22, -30, 30));
+            return;
+          }
+          if (cancelled || p.moved || p.index < 0) return;
+          stop();
+          const touch = p.kind !== "mouse";
+          if (touch && st.active !== p.index) choose(p.index);
+          else pendingOpen = p.index;
+        }
+        stage.addEventListener("pointerup", (event) => finishPointer(event, false));
+        stage.addEventListener("pointercancel", (event) => finishPointer(event, true));
+        stage.addEventListener("pointerleave", (event) => {
+          if (event.pointerType === "mouse" && pointer.id < 0 && !st.size.carousel && !document.activeElement?.matches("[data-deck]:focus-visible")) choose(null);
+        });
+
+        stage.addEventListener("keydown", (event) => {
+          if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(event.key) || !count) return;
+          event.preventDefault(); stop();
+          const from = st.active ?? st.focusIndex;
+          const next = event.key === "Home" ? 0 : event.key === "End" ? count - 1 : clamp(from + (event.key === "ArrowRight" ? 1 : -1), 0, count - 1);
+          st.focusIndex = next; choose(next); updateUI();
+          R.slots[next]?.focus({ preventScroll: true });
+        });
+
+        // ── Detail view: the box lifts off its hook, flies to centre and turns to show the back ──
+        function openDetail(index) {
+          stop(); choose(index);
+          st.openIndex = index; scheduleAuto();
+          const item = items[index], titleId = `${uid}-deck-title`;
+          const dialog = document.createElement("div");
+          dialog.className = "grd";
+          dialog.setAttribute("role", "dialog"); dialog.setAttribute("aria-modal", "true"); dialog.setAttribute("aria-labelledby", titleId);
+          dialog.innerHTML = `
+            <div class="grd-backdrop" aria-hidden="true"></div>
+            <button type="button" class="grd-close">${esc(labels.close)}<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13"/></svg></button>
+            <div class="grd-grid">
+              <div class="grd-figure" style="aspect-ratio:${ASPECT}">
+                <span class="grd-shadow" aria-hidden="true"></span>
+                <div class="grd-spinzone">
+                  <div class="grd-spin">
+                    <div class="grd-face" data-face="graphic"><img src="${item.image}" alt="${esc(item.name)} – forsiden av esken" draggable="false">${holeHtml(600)}</div>
+                    <div class="grd-face" data-face="grip" style="transform:rotateY(180deg)"><img src="${item.backImage}" alt="${esc(item.name)} – baksiden av esken: ${esc(item.description)}" draggable="false">${holeHtml(600)}</div>
+                  </div>
+                </div>
+              </div>
+              <div class="grd-info">
+                <p class="grd-count">${String(index + 1).padStart(2, "0")} / ${String(count).padStart(2, "0")}${item.series ? ` · ${esc(item.series)}` : ""}</p>
+                <h3 id="${titleId}" class="grd-title">${esc(item.name)}</h3>
+                <div class="grd-tagrow">${item.tag ? `<span class="grd-tag">${esc(item.tag)}</span>` : ""}${item.width ? `<span class="grd-chip">${esc(item.width)}</span>` : ""}</div>
+                <p class="grd-desc">${esc(item.description)}</p>
+                <ul class="grd-details">${item.details.map((d) => `<li>${esc(d)}</li>`).join("")}</ul>
+                <div class="grd-sides" role="group" aria-label="${esc(labels.graphic)} / ${esc(labels.grip)}">
+                  <button type="button" data-side="graphic" aria-pressed="true">${esc(labels.graphic)}</button>
+                  <button type="button" data-side="grip" aria-pressed="false">${esc(labels.grip)}</button>
+                </div>
+                <div class="mt-1"><button type="button" class="gr-btn gr-btn-play">${PLAY_ICON}Spill nå</button></div>
+              </div>
+            </div>`;
+          document.body.appendChild(dialog);
+          const figure = dialog.querySelector(".grd-figure"), spinEl = dialog.querySelector(".grd-spin"), zone = dialog.querySelector(".grd-spinzone");
+          const closeBtn = dialog.querySelector(".grd-close"), sideBtns = [...dialog.querySelectorAll("[data-side]")];
+          const a = { value: 0, target: 0, velocity: 0, raf: 0, last: 0, dragging: false, startX: 0, startAngle: 0, auto: 0 };
+          let side = "graphic", closing = false, flight = null;
+
+          const setSide = (next) => { side = next; sideBtns.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.side === next))); };
+          const onLift = (lift) => { if (R.swings[index]) R.swings[index].style.visibility = lift ? "hidden" : ""; };
+          const source = () => R.turns[index]?.getBoundingClientRect() ?? null;
+
+          function spin() {
+            const loop = (now) => {
+              const dt = a.last ? Math.min(0.1, (now - a.last) / 1000) : 1 / 60;
+              a.last = now;
+              const steps = Math.max(1, Math.ceil(dt / 0.017));
+              for (let k = 0; k < steps; k++) { const accel = -90 * (a.value - a.target) - 2 * Math.sqrt(90) * 0.8 * a.velocity; a.velocity += accel * (dt / steps); a.value += a.velocity * (dt / steps); }
+              spinEl.style.transform = `rotateY(${a.value.toFixed(2)}deg)`;
+              if (Math.abs(a.value - a.target) < 0.05 && Math.abs(a.velocity) < 0.05) { a.value = a.target; spinEl.style.transform = `rotateY(${a.value}deg)`; a.raf = 0; a.last = 0; return; }
+              a.raf = requestAnimationFrame(loop);
+            };
+            if (st.reduced) { a.value = a.target; a.velocity = 0; spinEl.style.transform = `rotateY(${a.value}deg)`; return; }
+            if (!a.raf) a.raf = requestAnimationFrame(loop);
+          }
+
+          function turnTo(next) {
+            clearTimeout(a.auto); a.auto = 0;
+            const base = Math.round(a.value / 360) * 360;
+            a.target = base + (next === "grip" ? 180 : 0);
+            if (Math.abs(a.target - a.value) > 180) a.target -= 360 * Math.sign(a.target - a.value);
+            setSide(next); spin();
+          }
+
+          closeBtn.focus({ preventScroll: true });
+          const overflow = document.body.style.overflow;
+          document.body.style.overflow = "hidden";
+          const from = source();
+          if (from && !st.reduced && from.width > 0) {
+            const to = figure.getBoundingClientRect();
+            const scale = from.height / to.height, dx = from.left + from.width / 2 - (to.left + to.width / 2), dy = from.top - to.top;
+            const lift = Math.min(90, Math.abs(dy) * 0.25 + 30);
+            onLift(true);
+            flight = figure.animate([
+              { transform: `translate(${dx}px, ${dy}px) scale(${scale})` },
+              { transform: `translate(${dx * 0.4}px, ${dy * 0.4 - lift}px) scale(${((scale + 1) / 2) * 1.03}) rotate(${dx > 0 ? -3 : 3}deg)`, offset: 0.5 },
+              { transform: "none" },
+            ], { duration: 680, easing: "cubic-bezier(.22,.85,.3,1)" });
+          }
+          const showRaf = requestAnimationFrame(() => dialog.classList.add("shown"));
+          if (st.reduced) { a.target = 180; a.value = 180; spinEl.style.transform = "rotateY(180deg)"; setSide("grip"); }
+          else a.auto = setTimeout(() => { a.auto = 0; a.target = 180; setSide("grip"); spin(); }, 860);
+
+          function cleanup() {
+            cancelAnimationFrame(showRaf); flight?.cancel(); clearTimeout(a.auto); cancelAnimationFrame(a.raf); a.raf = 0;
+            document.body.style.overflow = overflow;
+            document.removeEventListener("keydown", onDocKey);
+            onLift(false);
+          }
+
+          function finish() {
+            cleanup(); dialog.remove();
+            st.openIndex = null;
+            R.slots[index]?.focus({ preventScroll: true });
+            impulse(index, (index % 2 ? 1 : -1) * 40);
+            scheduleAuto();
+          }
+
+          function dismiss() {
+            if (closing) return;
+            closing = true;
+            dialog.classList.remove("shown");
+            turnTo("graphic");
+            const to = source();
+            if (!to || st.reduced || to.width === 0) { finish(); return; }
+            const f = figure.getBoundingClientRect();
+            const scale = to.height / f.height, dx = to.left + to.width / 2 - (f.left + f.width / 2), dy = to.top - f.top;
+            const back = figure.animate([
+              { transform: "none" },
+              { transform: `translate(${dx * 0.6}px, ${dy * 0.6 - 30}px) scale(${(scale + 1) / 2})`, offset: 0.55 },
+              { transform: `translate(${dx}px, ${dy}px) scale(${scale})` },
+            ], { duration: 560, easing: "cubic-bezier(.45,0,.55,1)", fill: "forwards" });
+            back.onfinish = finish;
+          }
+
+          function onDocKey(event) {
+            if (dialog.contains(event.target)) return;
+            if (event.key === "Escape") { event.preventDefault(); dismiss(); }
+            else if (event.key === "ArrowLeft" || event.key === "ArrowRight") turnTo(side === "graphic" ? "grip" : "graphic");
+            else if (event.key === "Tab") { event.preventDefault(); closeBtn.focus(); }
+          }
+          document.addEventListener("keydown", onDocKey);
+
+          dialog.addEventListener("keydown", (event) => {
+            if (event.key === "Escape") { event.preventDefault(); dismiss(); return; }
+            if (event.key === "ArrowLeft" || event.key === "ArrowRight") { event.preventDefault(); turnTo(side === "graphic" ? "grip" : "graphic"); return; }
+            if (event.key !== "Tab") return;
+            const controls = [...dialog.querySelectorAll("button, a[href], input, select, textarea, [tabindex]:not([tabindex='-1'])")].filter((n) => !n.disabled);
+            const first = controls[0], last = controls[controls.length - 1];
+            if (!first) return;
+            if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+            else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+          });
+
+          dialog.querySelector(".grd-backdrop").addEventListener("click", dismiss);
+          closeBtn.addEventListener("click", dismiss);
+          sideBtns.forEach((b) => b.addEventListener("click", () => turnTo(b.dataset.side)));
+
+          zone.addEventListener("pointerdown", (event) => { clearTimeout(a.auto); a.auto = 0; a.dragging = true; a.startX = event.clientX; a.startAngle = a.value; cancelAnimationFrame(a.raf); a.raf = 0; a.last = 0; zone.setPointerCapture(event.pointerId); });
+          zone.addEventListener("pointermove", (event) => { if (!a.dragging) return; a.value = clamp(a.startAngle + (event.clientX - a.startX) * 0.6, a.startAngle - 220, a.startAngle + 220); spinEl.style.transform = `rotateY(${a.value.toFixed(2)}deg)`; });
+          zone.addEventListener("pointerup", () => { if (!a.dragging) return; a.dragging = false; const facing = ((a.value % 360) + 360) % 360; turnTo(facing > 90 && facing < 270 ? "grip" : "graphic"); });
+          zone.addEventListener("pointercancel", () => { a.dragging = false; turnTo(side); });
+        }
+
+        reducedMq.addEventListener("change", () => { st.reduced = reducedMq.matches; layoutTargets(); scheduleAuto(); });
+        new IntersectionObserver(([entry]) => { st.visible = entry.isIntersecting; scheduleAuto(); }).observe(root);
+        const ro = new ResizeObserver(() => measure());
+        ro.observe(stage); ro.observe(root);
+        addEventListener("resize", measure);
+        measure();
+        if (document.fonts) document.fonts.ready.then(measure);
+      }
+
+      const mount = document.querySelector("[data-game-rail]");
+      if (mount) createGameRail(mount, {
+        items: GAMES,
+        eyebrow: "Spillveggen",
+        heading: "Ta et spill ned fra veggen.",
+        caption: "Stryk langs stangen for å snu spillene. Klikk på et for å ta det ned og se baksiden.",
+        autoplay: true,
+        interval: 2600,
+        labels: { graphic: "Forside", grip: "Bakside", close: "Lukk", open: "Åpne" },
+      });
+    })();
+  </script>
+
+  <script>
+    // Site header: GlowCard pointer sync (spotlight-card.tsx) + mobile menu.
+    (() => {
+      const card = document.querySelector("[data-glow-card]");
+      if (!card) return;
+      document.addEventListener("pointermove", (e) => {
+        card.style.setProperty("--x", e.clientX.toFixed(2));
+        card.style.setProperty("--xp", (e.clientX / innerWidth).toFixed(2));
+        card.style.setProperty("--y", e.clientY.toFixed(2));
+        card.style.setProperty("--yp", (e.clientY / innerHeight).toFixed(2));
+      }, { passive: true });
+
+      const btn = card.querySelector("[data-sh-menu]"), panel = card.querySelector("#sh-panel");
+      const setOpen = (open) => {
+        btn.setAttribute("aria-expanded", String(open));
+        btn.setAttribute("aria-label", open ? "Lukk meny" : "Åpne meny");
+        if (open) { panel.hidden = false; requestAnimationFrame(() => panel.classList.add("open")); }
+        else { panel.classList.remove("open"); panel.hidden = true; }
+      };
+      btn.addEventListener("click", () => setOpen(btn.getAttribute("aria-expanded") !== "true"));
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !panel.hidden) { setOpen(false); btn.focus(); } });
+      document.addEventListener("click", (e) => { if (!panel.hidden && !card.contains(e.target)) setOpen(false); });
+      matchMedia("(min-width: 900px)").addEventListener("change", (m) => { if (m.matches) setOpen(false); });
+    })();
+  </script>
+
+  <script>
+    // ───────────────────────────────────────────────────────────────────────────
+    // Kinetic grid — vanilla port of kinetic-grid.tsx. A fixed canvas behind the
+    // whole page: the grid warps away from the cursor and ripples on every click.
+    // Colours use the Tab Arcade palette (Ink background, Arcade Blue highlight).
+    // ───────────────────────────────────────────────────────────────────────────
+    (() => {
+      const canvas = document.querySelector("[data-kinetic-grid]");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+
+      const CELL_SIZE = 55, INFLUENCE_RADIUS = 260, MAX_WARP = 24, DOT_SPACING = 28, LERP_SPEED = 0.08;
+      const NODE_BASE_RADIUS = 1.8, NODE_ACTIVE_RADIUS = 3.2;
+      const LINE_BASE = { r: 255, g: 255, b: 255, a: 0.13 };
+      const NODE_BASE = { r: 255, g: 255, b: 255, a: 0.2 };
+      const theme = {
+        bg: "#0A0E15",                                   // Ink
+        lineActive: { r: 59, g: 158, b: 255, a: 0.9 },   // Arcade Blue
+        nodeActive: { r: 59, g: 158, b: 255, a: 1 },
+        glow: "59,158,255",
+        ripple: "140,200,255",                           // blue-hi
+      };
+
+      const lerpN = (a, b, t) => a + (b - a) * t;
+      const lerpColor = (base, active, t) =>
+        `rgba(${Math.round(lerpN(base.r, active.r, t))},${Math.round(lerpN(base.g, active.g, t))},${Math.round(lerpN(base.b, active.b, t))},${lerpN(base.a, active.a, t).toFixed(3)})`;
+
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+      const mouse = { x: -9999, y: -9999 }, target = { x: -9999, y: -9999 };
+      const ripples = [];
+      let W = 0, H = 0, raf = 0, dots = null;
+
+      function warped(gx, gy, col, row, cols, rows) {
+        // Edge pin — boundary rows/cols stay locked in place
+        const edgeMargin = 1.5;
+        const colPin = Math.min(col / edgeMargin, (cols - 1 - col) / edgeMargin, 1);
+        const rowPin = Math.min(row / edgeMargin, (rows - 1 - row) / edgeMargin, 1);
+        const pin = colPin * colPin * rowPin * rowPin;
+        const dx = gx - mouse.x, dy = gy - mouse.y, dist = Math.sqrt(dx * dx + dy * dy);
+        const proximity = Math.max(0, 1 - dist / INFLUENCE_RADIUS) * pin;
+
+        let rx = 0, ry = 0;
+        for (const r of ripples) {
+          const rdx = gx - r.x, rdy = gy - r.y, rdist = Math.sqrt(rdx * rdx + rdy * rdy);
+          const waveWidth = 55, diff = rdist - r.radius;
+          if (Math.abs(diff) < waveWidth) {
+            const strength = (1 - Math.abs(diff) / waveWidth) * r.opacity * 18 * pin;
+            const angle = Math.atan2(rdy, rdx), sign = diff < 0 ? -1 : 1;
+            rx -= Math.cos(angle) * strength * sign;
+            ry -= Math.sin(angle) * strength * sign;
+          }
+        }
+
+        if (dist < INFLUENCE_RADIUS && dist > 0 && pin > 0) {
+          const t = dist / INFLUENCE_RADIUS;
+          const eased = t < 0.01 ? 0 : (1 - t) * (1 - t) * Math.min(1, dist / 60);
+          const warp = eased * MAX_WARP * pin, angle = Math.atan2(dy, dx);
+          return { x: gx - Math.cos(angle) * warp + rx, y: gy - Math.sin(angle) * warp + ry, p: proximity };
+        }
+        return { x: gx + rx, y: gy + ry, p: proximity };
+      }
+
+      // The static dot texture never changes, so it is drawn once per resize into an offscreen layer.
+      function buildDots(dpr) {
+        dots = document.createElement("canvas");
+        dots.width = canvas.width; dots.height = canvas.height;
+        const d = dots.getContext("2d");
+        d.scale(dpr, dpr);
+        d.fillStyle = theme.bg; d.fillRect(0, 0, W, H);
+        d.fillStyle = "rgba(255,255,255,0.05)";
+        for (let x = DOT_SPACING / 2; x < W; x += DOT_SPACING)
+          for (let y = DOT_SPACING / 2; y < H; y += DOT_SPACING) { d.beginPath(); d.arc(x, y, 0.7, 0, Math.PI * 2); d.fill(); }
+      }
+
+      function draw(now) {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.drawImage(dots, 0, 0);
+        ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const r = ripples[i], age = (now - r.born) / 1000;
+          r.radius = Math.max(0, age * 400);
+          r.opacity = Math.max(0, 1 - age * 1.2);
+          if (r.opacity <= 0) ripples.splice(i, 1);
+        }
+
+        const cols = Math.max(2, Math.ceil(W / CELL_SIZE)) + 1, rows = Math.max(2, Math.ceil(H / CELL_SIZE)) + 1;
+        const cellW = W / (cols - 1), cellH = H / (rows - 1);
+        const pts = [];
+        for (let row = 0; row < rows; row++) {
+          pts[row] = [];
+          for (let col = 0; col < cols; col++) pts[row][col] = warped(col * cellW, row * cellH, col, row, cols, rows);
+        }
+
+        ctx.lineCap = "butt";
+        const seg = (a, b) => {
+          const avg = (a.p + b.p) / 2, t = avg * avg * (3 - 2 * avg);
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+          ctx.strokeStyle = lerpColor(LINE_BASE, theme.lineActive, t);
+          ctx.lineWidth = lerpN(0.8, 1.5, t);
+          ctx.stroke();
+        };
+        for (let row = 0; row < rows; row++) for (let col = 0; col < cols - 1; col++) seg(pts[row][col], pts[row][col + 1]);
+        for (let col = 0; col < cols; col++) for (let row = 0; row < rows - 1; row++) seg(pts[row][col], pts[row + 1][col]);
+
+        for (let row = 0; row < rows; row++) {
+          for (let col = 0; col < cols; col++) {
+            const pt = pts[row][col], t = pt.p * pt.p * (3 - 2 * pt.p), r = lerpN(NODE_BASE_RADIUS, NODE_ACTIVE_RADIUS, t);
+            if (t > 0.3) {
+              const glowR = r + lerpN(0, 6, (t - 0.3) / 0.7);
+              const grd = ctx.createRadialGradient(pt.x, pt.y, r * 0.5, pt.x, pt.y, glowR);
+              grd.addColorStop(0, `rgba(${theme.glow},${(t * 0.3).toFixed(3)})`);
+              grd.addColorStop(1, `rgba(${theme.glow},0)`);
+              ctx.beginPath(); ctx.arc(pt.x, pt.y, glowR, 0, Math.PI * 2); ctx.fillStyle = grd; ctx.fill();
+            }
+            ctx.beginPath(); ctx.arc(pt.x, pt.y, r, 0, Math.PI * 2);
+            ctx.fillStyle = lerpColor(NODE_BASE, theme.nodeActive, t);
+            ctx.fill();
+          }
+        }
+
+        for (const r of ripples) {
+          ctx.beginPath(); ctx.arc(r.x, r.y, Math.max(0, r.radius), 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(${theme.ripple},${(r.opacity * 0.28).toFixed(3)})`;
+          ctx.lineWidth = 1.5; ctx.stroke();
+        }
+      }
+
+      // Runs only while something is moving (cursor easing or a live ripple), then sleeps.
+      function frame(now) {
+        const k = reduced.matches ? 1 : LERP_SPEED;
+        mouse.x = lerpN(mouse.x, target.x, k);
+        mouse.y = lerpN(mouse.y, target.y, k);
+        draw(now);
+        const settled = Math.abs(mouse.x - target.x) < 0.3 && Math.abs(mouse.y - target.y) < 0.3 && !ripples.length;
+        if (settled) { mouse.x = target.x; mouse.y = target.y; raf = 0; }
+        else raf = requestAnimationFrame(frame);
+      }
+      const wake = () => { if (!raf) raf = requestAnimationFrame(frame); };
+
+      function setSize() {
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        W = window.innerWidth; H = window.innerHeight;
+        canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+        buildDots(dpr);
+        draw(performance.now());
+        wake();
+      }
+
+      addEventListener("resize", setSize);
+      addEventListener("pointermove", (e) => {
+        if (e.pointerType !== "mouse") return;
+        if (mouse.x === -9999) { mouse.x = e.clientX; mouse.y = e.clientY; }   // first sighting: no sweep in from off-screen
+        target.x = e.clientX; target.y = e.clientY;
+        wake();
+      }, { passive: true });
+      addEventListener("pointerdown", (e) => {
+        if (reduced.matches || !e.isPrimary) return;
+        ripples.push({ x: e.clientX, y: e.clientY, radius: 0, opacity: 1, born: performance.now() });
+        if (e.pointerType !== "mouse") { target.x = mouse.x = e.clientX; target.y = mouse.y = e.clientY; }
+        wake();
+      }, { passive: true });
+      document.documentElement.addEventListener("mouseleave", () => { target.x = mouse.x = -9999; target.y = mouse.y = -9999; wake(); });
+      setSize();
+    })();
+  </script>
+</body>
+</html>
